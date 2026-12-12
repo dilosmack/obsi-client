@@ -1,0 +1,543 @@
+//! Built-in Roblox player bootstrapper (no dependency on Corestrap/Bloxstrap).
+//!
+//! Ports the NexusStrap flow to Rust: ask the Roblox CDN for the latest
+//! WindowsPlayer build, download its `rbxPkgManifest.txt` (v0), download every
+//! `.zip` package (trying each setup host per package, verifying the MD5
+//! against the manifest), extract the packages into Obsi Client's own
+//! `Versions\<clientVersionUpload>` folder, write `AppSettings.xml` last as
+//! the completion marker, and prune older Obsi versions.
+
+use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use crate::paths;
+
+const CLIENTSETTINGS_HOSTS: &[&str] = &[
+    "https://clientsettings.roblox.com",
+    "https://clientsettingscdn.roblox.com",
+];
+
+const SETUP_HOSTS: &[&str] = &[
+    "https://setup.rbxcdn.com",
+    "https://setup-aws.rbxcdn.com",
+    "https://setup-ak.rbxcdn.com",
+];
+
+/// Zip package name -> folder (relative to the version folder) to extract
+/// into. Packages not listed extract to the version root. This mirrors
+/// NexusStrap's EXTRACT_ROOTS_PLAYER exactly.
+const EXTRACT_ROOTS_PLAYER: &[(&str, &str)] = &[
+    ("RobloxApp.zip", ""),
+    ("redist.zip", ""),
+    ("shaders.zip", "shaders/"),
+    ("ssl.zip", "ssl/"),
+    ("WebView2.zip", ""),
+    ("WebView2RuntimeInstaller.zip", "WebView2RuntimeInstaller/"),
+    ("content-avatar.zip", "content/avatar/"),
+    ("content-configs.zip", "content/configs/"),
+    ("content-fonts.zip", "content/fonts/"),
+    ("content-sky.zip", "content/sky/"),
+    ("content-sounds.zip", "content/sounds/"),
+    ("content-textures2.zip", "content/textures/"),
+    ("content-models.zip", "content/models/"),
+    ("content-platform-fonts.zip", "PlatformContent/pc/fonts/"),
+    (
+        "content-platform-dictionaries.zip",
+        "PlatformContent/pc/shared_compression_dictionaries/",
+    ),
+    ("content-terrain.zip", "PlatformContent/pc/terrain/"),
+    ("content-textures3.zip", "PlatformContent/pc/textures/"),
+    ("extracontent-luapackages.zip", "ExtraContent/LuaPackages/"),
+    ("extracontent-translations.zip", "ExtraContent/translations/"),
+    ("extracontent-models.zip", "ExtraContent/models/"),
+    ("extracontent-textures.zip", "ExtraContent/textures/"),
+    ("extracontent-places.zip", "ExtraContent/places/"),
+];
+
+/// Written into the version root after every package extracted successfully.
+/// Having this file (plus RobloxPlayerBeta.exe) marks the install complete,
+/// so a half-downloaded version is never mistaken for a working one.
+pub const APP_SETTINGS_XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<Settings>\r\n\t<ContentFolder>content</ContentFolder>\r\n\t<BaseUrl>http://www.roblox.com</BaseUrl>\r\n</Settings>\r\n";
+
+#[derive(Debug, Clone)]
+pub struct LatestVersion {
+    pub version: String,
+    pub upload: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchProgress {
+    pub stage: &'static str,
+    pub percent: Option<u32>,
+    pub message: String,
+}
+
+impl LaunchProgress {
+    fn new(stage: &'static str, percent: Option<u32>, message: impl Into<String>) -> Self {
+        LaunchProgress {
+            stage,
+            percent,
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ManifestPackage {
+    pub name: String,
+    pub md5: String,
+    pub packed_size: u64,
+}
+
+fn http_agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(15))
+        .timeout_read(Duration::from_secs(120))
+        .user_agent("ObsiClient/0.1 (built-in bootstrapper)")
+        .build()
+}
+
+fn get_text(agent: &ureq::Agent, url: &str) -> Result<String, String> {
+    let resp = agent
+        .get(url)
+        .call()
+        .map_err(|e| format!("GET {url} gagal: {e}"))?;
+    resp.into_string()
+        .map_err(|e| format!("Membaca isi {url} gagal: {e}"))
+}
+
+/// Latest WindowsPlayer build from the Roblox clientsettings service,
+/// trying the fallback CDN host when the primary one is unreachable.
+pub fn get_latest_version() -> Result<LatestVersion, String> {
+    #[derive(Debug, Deserialize)]
+    struct RawLatest {
+        version: String,
+        #[serde(rename = "clientVersionUpload")]
+        upload: String,
+    }
+
+    let agent = http_agent();
+    let mut last_err = String::new();
+    for host in CLIENTSETTINGS_HOSTS {
+        let url = format!("{host}/v2/client-version/WindowsPlayer/channel/LIVE");
+        match get_text(&agent, &url) {
+            Ok(text) => {
+                let raw: RawLatest = serde_json::from_str(&text)
+                    .map_err(|e| format!("Respons versi Roblox tidak valid: {e}"))?;
+                let version = raw.version.trim().to_string();
+                let upload = raw.upload.trim().to_string();
+                if version.is_empty() || upload.is_empty() {
+                    return Err("Respons versi Roblox kosong (version/clientVersionUpload).".to_string());
+                }
+                return Ok(LatestVersion { version, upload });
+            }
+            Err(e) => last_err = e,
+        }
+    }
+    Err(format!("Tidak dapat memeriksa versi Roblox terbaru: {last_err}"))
+}
+
+/// Parse a v0 `rbxPkgManifest.txt`: first line is the `v0` header, then four
+/// lines per package (name / md5 hex / packed size / unpacked size).
+fn parse_manifest(text: &str) -> Result<Vec<ManifestPackage>, String> {
+    let text = text.trim_start_matches('\u{feff}');
+    let mut lines = text.lines();
+    let header = lines.next().unwrap_or("").trim();
+    if header != "v0" {
+        return Err(format!(
+            "Format manifest tidak dikenal: header bukan v0 ({header:?})."
+        ));
+    }
+    let rest: Vec<&str> = lines.map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    if rest.len() % 4 != 0 {
+        return Err(format!(
+            "Manifest v0 korup: sisa {} baris bukan kelipatan 4.",
+            rest.len()
+        ));
+    }
+    let mut packages = Vec::with_capacity(rest.len() / 4);
+    for chunk in rest.chunks(4) {
+        let name = chunk[0].to_string();
+        let md5_hex = chunk[1].to_lowercase();
+        let parse_u64 = |s: &str, what: &str| -> Result<u64, String> {
+            s.parse::<u64>()
+                .map_err(|_| format!("Manifest korup: {what} untuk paket {name} bukan angka ({s:?})."))
+        };
+        let packed_size = parse_u64(chunk[2], "packedSize")?;
+        // unpackedSize is validated but not needed for download/extract.
+        let _ = parse_u64(chunk[3], "unpackedSize")?;
+        packages.push(ManifestPackage {
+            name,
+            md5: md5_hex,
+            packed_size,
+        });
+    }
+    Ok(packages)
+}
+
+fn fetch_manifest(agent: &ureq::Agent, upload: &str) -> Result<Vec<ManifestPackage>, String> {
+    let mut last_err = String::new();
+    for host in SETUP_HOSTS {
+        let url = format!("{host}/{upload}-rbxPkgManifest.txt");
+        match get_text(agent, &url) {
+            Ok(text) => return parse_manifest(&text),
+            Err(e) => last_err = e,
+        }
+    }
+    Err(format!("Tidak dapat mengunduh manifest paket Roblox: {last_err}"))
+}
+
+fn extract_root_for(package_name: &str) -> &'static str {
+    EXTRACT_ROOTS_PLAYER
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(package_name))
+        .map(|(_, root)| *root)
+        .unwrap_or("")
+}
+
+fn percent_of(done: u64, total: u64) -> Option<u32> {
+    if total == 0 {
+        None
+    } else {
+        Some(((done.saturating_mul(100)) / total).min(100) as u32)
+    }
+}
+
+fn is_complete_version_dir(dir: &Path) -> bool {
+    dir.join("RobloxPlayerBeta.exe").is_file() && dir.join("AppSettings.xml").is_file()
+}
+
+/// Newest complete Obsi-owned install (exe + AppSettings.xml), for offline
+/// fallback. Incomplete half-downloaded folders are ignored.
+fn newest_complete_own_player() -> Option<PathBuf> {
+    if let Some(exe) = paths::own_player_exe() {
+        if let Some(dir) = exe.parent() {
+            if is_complete_version_dir(dir) {
+                // own_player_exe is already the newest exe; if it is
+                // complete we are done, otherwise scan for older complete ones.
+                return Some(exe);
+            }
+        }
+    }
+    let versions = paths::own_versions_dir();
+    let mut best: Option<(PathBuf, std::time::SystemTime)> = None;
+    if let Ok(rd) = std::fs::read_dir(&versions) {
+        for entry in rd.flatten() {
+            let dir = entry.path();
+            if !is_complete_version_dir(&dir) {
+                continue;
+            }
+            let mt = entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+            if best.as_ref().map(|(_, bt)| *bt < mt).unwrap_or(true) {
+                best = Some((dir.join("RobloxPlayerBeta.exe"), mt));
+            }
+        }
+    }
+    best.map(|(p, _)| p)
+}
+
+/// Remove leftover temp zips from a previous interrupted run.
+fn clean_tmp_zips(tmp_dir: &Path) {
+    if let Ok(rd) = std::fs::read_dir(tmp_dir) {
+        for entry in rd.flatten() {
+            let p = entry.path();
+            if p.extension()
+                .map(|e| e.eq_ignore_ascii_case("zip"))
+                .unwrap_or(false)
+            {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
+}
+
+/// After a fully successful install, delete other `version-*` folders in
+/// Obsi's own Versions dir. Failures are ignored: cleanup must never fail
+/// a launch.
+fn cleanup_old_versions(keep_dir: &Path) {
+    let versions = paths::own_versions_dir();
+    if let Ok(rd) = std::fs::read_dir(&versions) {
+        for entry in rd.flatten() {
+            let dir = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if dir.is_dir() && name.starts_with("version-") && dir != keep_dir {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+        }
+    }
+}
+
+/// Zip-slip-safe relative path for an archive entry. Prefers the zip crate's
+/// `enclosed_name()`; entries with a leading `/` (some Roblox packages use
+/// those) fall back to a manually component-checked relative path.
+fn safe_entry_path(entry_name: &str, enclosed: Option<PathBuf>) -> Option<PathBuf> {
+    if let Some(p) = enclosed {
+        if !p.as_os_str().is_empty() {
+            return Some(p);
+        }
+    }
+    let cleaned = entry_name.replace('\\', "/");
+    let trimmed = cleaned.trim_start_matches('/');
+    if trimmed.is_empty() {
+        return None;
+    }
+    let path = Path::new(trimmed);
+    for comp in path.components() {
+        match comp {
+            std::path::Component::Normal(_) | std::path::Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    Some(path.to_path_buf())
+}
+
+fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path)
+        .map_err(|e| format!("Membuka paket {} gagal: {e}", zip_path.display()))?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|e| format!("Membaca arsip {} gagal: {e}", zip_path.display()))?;
+    let root = dest_dir.join(extract_root);
+    std::fs::create_dir_all(&root)
+        .map_err(|e| format!("Membuat folder {} gagal: {e}", root.display()))?;
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("Membaca entri arsip ke-{i} gagal: {e}"))?;
+        let is_dir = entry.is_dir();
+        let rel = safe_entry_path(entry.name(), entry.enclosed_name());
+        let Some(rel) = rel else {
+            // Unsafe entry (zip-slip attempt or meaningless root entry): skip it.
+            continue;
+        };
+        let out_path = root.join(&rel);
+        if is_dir {
+            std::fs::create_dir_all(&out_path)
+                .map_err(|e| format!("Membuat folder {} gagal: {e}", out_path.display()))?;
+            continue;
+        }
+        if let Some(parent) = out_path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Membuat folder {} gagal: {e}", parent.display()))?;
+        }
+        let mut out = std::fs::File::create(&out_path)
+            .map_err(|e| format!("Menulis {} gagal: {e}", out_path.display()))?;
+        std::io::copy(&mut entry, &mut out)
+            .map_err(|e| format!("Mengekstrak {} gagal: {e}", out_path.display()))?;
+    }
+    Ok(())
+}
+
+fn download_package<F: Fn(&LaunchProgress)>(
+    agent: &ureq::Agent,
+    upload: &str,
+    pkg: &ManifestPackage,
+    tmp_zip: &Path,
+    base_packed: u64,
+    total_packed: u64,
+    progress: &F,
+) -> Result<(), String> {
+    let mut last_err = String::new();
+    for host in SETUP_HOSTS {
+        let url = format!("{host}/{upload}-{}", pkg.name);
+        let resp = match agent.get(&url).call() {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = format!("GET {url} gagal: {e}");
+                continue;
+            }
+        };
+        let mut reader = resp.into_reader();
+        let mut out = match std::fs::File::create(tmp_zip) {
+            Ok(f) => f,
+            Err(e) => return Err(format!("Membuat file sementara {} gagal: {e}", tmp_zip.display())),
+        };
+        let mut ctx = md5::Context::new();
+        let mut buf = [0u8; 64 * 1024];
+        let mut received: u64 = 0;
+        let mut last_pct: Option<u32> = None;
+        let mut stream_err: Option<String> = None;
+        loop {
+            match reader.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    if let Err(e) = out.write_all(&buf[..n]) {
+                        stream_err = Some(format!("Menulis paket {} gagal: {e}", pkg.name));
+                        break;
+                    }
+                    ctx.consume(&buf[..n]);
+                    received += n as u64;
+                    let pct = percent_of(base_packed + received, total_packed);
+                    if pct != last_pct {
+                        last_pct = pct;
+                        progress(&LaunchProgress::new(
+                            "downloading",
+                            pct,
+                            format!("Mengunduh {}...", pkg.name),
+                        ));
+                    }
+                }
+                Err(e) => {
+                    stream_err = Some(format!("Mengunduh {} gagal: {e}", pkg.name));
+                    break;
+                }
+            }
+        }
+        drop(out);
+        if let Some(e) = stream_err {
+            last_err = e;
+            let _ = std::fs::remove_file(tmp_zip);
+            continue;
+        }
+        let digest = format!("{:x}", ctx.compute());
+        if digest.eq_ignore_ascii_case(&pkg.md5) {
+            return Ok(());
+        }
+        last_err = format!(
+            "MD5 paket {} tidak cocok (diunduh {digest}, manifest {})",
+            pkg.name, pkg.md5
+        );
+        let _ = std::fs::remove_file(tmp_zip);
+    }
+    Err(format!("Gagal mengunduh paket {}: {last_err}", pkg.name))
+}
+
+fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String> {
+    progress(&LaunchProgress::new(
+        "checking",
+        None,
+        "Memeriksa versi Roblox terbaru...",
+    ));
+    let latest = get_latest_version()?;
+    progress(&LaunchProgress::new(
+        "checking",
+        None,
+        format!("Versi Roblox terbaru: {} ({})", latest.version, latest.upload),
+    ));
+    let versions_dir = paths::own_versions_dir();
+    let dest_dir = versions_dir.join(&latest.upload);
+    let exe = dest_dir.join("RobloxPlayerBeta.exe");
+
+    if is_complete_version_dir(&dest_dir) {
+        progress(&LaunchProgress::new(
+            "launching",
+            Some(100),
+            format!("Roblox {} sudah terinstall di Obsi Client.", latest.upload),
+        ));
+        return Ok(exe);
+    }
+
+    let agent = http_agent();
+    let manifest = fetch_manifest(&agent, &latest.upload)?;
+    // Only .zip entries are downloaded/extracted (the last manifest entry,
+    // RobloxPlayerInstaller.exe, is the standalone stub and is skipped).
+    let packages: Vec<&ManifestPackage> = manifest
+        .iter()
+        .filter(|p| p.name.to_lowercase().ends_with(".zip"))
+        .collect();
+    if packages.is_empty() {
+        return Err("Manifest Roblox tidak berisi paket .zip apa pun.".to_string());
+    }
+    let total_packed: u64 = packages.iter().map(|p| p.packed_size).sum();
+
+    std::fs::create_dir_all(&dest_dir)
+        .map_err(|e| format!("Membuat folder versi {} gagal: {e}", dest_dir.display()))?;
+    let tmp_dir = paths::app_data_dir().join("tmp");
+    std::fs::create_dir_all(&tmp_dir)
+        .map_err(|e| format!("Membuat folder tmp {} gagal: {e}", tmp_dir.display()))?;
+    clean_tmp_zips(&tmp_dir);
+
+    let mut done_packed: u64 = 0;
+    let total = packages.len();
+    for (idx, pkg) in packages.iter().enumerate() {
+        let file_name = Path::new(&pkg.name)
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "package.zip".to_string());
+        let tmp_zip = tmp_dir.join(&file_name);
+        progress(&LaunchProgress::new(
+            "downloading",
+            percent_of(done_packed, total_packed),
+            format!("Mengunduh {} ({}/{})...", pkg.name, idx + 1, total),
+        ));
+        download_package(
+            &agent,
+            &latest.upload,
+            pkg,
+            &tmp_zip,
+            done_packed,
+            total_packed,
+            progress,
+        )?;
+
+        progress(&LaunchProgress::new(
+            "extracting",
+            percent_of(done_packed + pkg.packed_size, total_packed),
+            format!("Mengekstrak {} ({}/{})...", pkg.name, idx + 1, total),
+        ));
+        let extract_root = extract_root_for(&pkg.name);
+        extract_package(&tmp_zip, &dest_dir, extract_root)?;
+        // This package is fully installed; its temp zip is no longer needed.
+        let _ = std::fs::remove_file(&tmp_zip);
+        done_packed += pkg.packed_size;
+    }
+
+    if !exe.is_file() {
+        return Err(format!(
+            "Ekstraksi selesai tetapi RobloxPlayerBeta.exe tidak ditemukan di {}.",
+            dest_dir.display()
+        ));
+    }
+    // Completion marker goes last, after every package succeeded.
+    std::fs::write(dest_dir.join("AppSettings.xml"), APP_SETTINGS_XML)
+        .map_err(|e| format!("Menulis AppSettings.xml gagal: {e}"))?;
+
+    cleanup_old_versions(&dest_dir);
+
+    progress(&LaunchProgress::new(
+        "launching",
+        Some(100),
+        format!("Roblox {} siap diluncurkan.", latest.upload),
+    ));
+    Ok(exe)
+}
+
+/// Ensure Obsi Client's own copy of the latest (or, failing that, the newest
+/// already-installed) Roblox player is present and return its exe path.
+/// Progress is reported through `progress` as work proceeds.
+pub fn ensure_player<F: Fn(&LaunchProgress)>(progress: F) -> Result<PathBuf, String> {
+    match ensure_inner(&progress) {
+        Ok(exe) => Ok(exe),
+        Err(e) => {
+            if let Some(exe) = newest_complete_own_player() {
+                let folder = exe
+                    .parent()
+                    .and_then(|p| p.file_name())
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                progress(&LaunchProgress::new(
+                    "checking",
+                    None,
+                    format!("Gagal menyiapkan versi terbaru ({e}). Memakai versi Obsi Client yang sudah ada: {folder}"),
+                ));
+                progress(&LaunchProgress::new(
+                    "launching",
+                    Some(100),
+                    format!("Memakai RobloxPlayerBeta versi Obsi Client {folder}."),
+                ));
+                return Ok(exe);
+            }
+            progress(&LaunchProgress::new(
+                "error",
+                None,
+                format!("Gagal menyiapkan Roblox: {e}"),
+            ));
+            Err(e)
+        }
+    }
+}

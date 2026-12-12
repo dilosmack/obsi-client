@@ -1,0 +1,323 @@
+//! Allowlist validator for FastFlags written to ClientAppSettings.json.
+//!
+//! Strict rule: every flag written to disk must pass through
+//! [`validate`]. Keys outside the allowlist, or values that do not match
+//! their declared kind/range, are dropped automatically. Accepted values
+//! are always stored as JSON strings ("True"/"False"/numbers as strings).
+//! No DLL injection, memory patching, or exe modification is involved.
+
+use crate::models::PerfProfile;
+use serde_json::{Map, Value};
+
+/// Every allowlisted FastFlag key (bool and int kinds combined).
+pub const ALLOWLIST_KEYS: &[&str] = &[
+    // Bool
+    "FFlagDebugGraphicsPreferD3D11",
+    "FFlagDebugGraphicsPreferVulkan",
+    "FFlagDebugGraphicsPreferOpenGL",
+    "DFFlagDebugPauseVoxelizer",
+    "FFlagDebugSkyGray",
+    "DFFlagTextureQualityOverrideEnabled",
+    "DFFlagDisableDPIScale",
+    "FFlagHandleAltEnterFullscreenManually",
+    // Int
+    "DFIntDebugFRMQualityLevelOverride",
+    "DFIntTextureQualityOverride",
+    "FIntDebugForceMSAASamples",
+    "FIntFRMMinGrassDistance",
+    "FIntFRMMaxGrassDistance",
+    "DFIntCSGLevelOfDetailSwitchingDistance",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL12",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL23",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+];
+
+const BOOL_KEYS: &[&str] = &[
+    "FFlagDebugGraphicsPreferD3D11",
+    "FFlagDebugGraphicsPreferVulkan",
+    "FFlagDebugGraphicsPreferOpenGL",
+    "DFFlagDebugPauseVoxelizer",
+    "FFlagDebugSkyGray",
+    "DFFlagTextureQualityOverrideEnabled",
+    "DFFlagDisableDPIScale",
+    "FFlagHandleAltEnterFullscreenManually",
+];
+
+const INT_KEYS: &[&str] = &[
+    "DFIntDebugFRMQualityLevelOverride",
+    "DFIntTextureQualityOverride",
+    "FIntDebugForceMSAASamples",
+    "FIntFRMMinGrassDistance",
+    "FIntFRMMaxGrassDistance",
+    "DFIntCSGLevelOfDetailSwitchingDistance",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL12",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL23",
+    "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+];
+
+/// Graphics API keys in priority order: D3D11 > Vulkan > OpenGL.
+const GRAPHICS_API_PRIORITY: &[&str] = &[
+    "FFlagDebugGraphicsPreferD3D11",
+    "FFlagDebugGraphicsPreferVulkan",
+    "FFlagDebugGraphicsPreferOpenGL",
+];
+
+/// Outcome of [`validate`]: the surviving flags plus every dropped key.
+pub struct ValidationResult {
+    pub flags: Map<String, Value>,
+    pub dropped: Vec<String>,
+}
+
+fn parse_bool(value: &Value) -> Option<&'static str> {
+    match value {
+        Value::Bool(b) => Some(if *b { "True" } else { "False" }),
+        Value::String(s) => {
+            let t = s.trim();
+            if t.eq_ignore_ascii_case("true") {
+                Some("True")
+            } else if t.eq_ignore_ascii_case("false") {
+                Some("False")
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn parse_int(value: &Value) -> Option<i64> {
+    match value {
+        Value::String(s) => s.trim().parse::<i64>().ok(),
+        Value::Number(n) => {
+            // Only true JSON integers; floats (even 2.0) are rejected.
+            if n.is_i64() || n.is_u64() {
+                n.as_i64()
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn int_in_range(key: &str, v: i64) -> bool {
+    match key {
+        "DFIntDebugFRMQualityLevelOverride" | "DFIntTextureQualityOverride" => {
+            (0..=3).contains(&v)
+        }
+        "FIntDebugForceMSAASamples" => matches!(v, 1 | 2 | 4),
+        // FIntFRMMinGrassDistance, FIntFRMMaxGrassDistance and the four
+        // DFIntCSGLevelOfDetailSwitchingDistance* keys: 0..=10000.
+        _ => (0..=10_000).contains(&v),
+    }
+}
+
+/// Validate `input` against the allowlist.
+///
+/// - Unknown keys are dropped.
+/// - Bool keys accept "True"/"False" strings (trimmed, case-insensitive,
+///   normalized to "True"/"False") and JSON booleans; anything else drops.
+/// - Int keys accept numeric strings and JSON integer numbers within their
+///   range/set, stored as strings; anything else drops.
+/// - Graphics API mutual exclusion: if more than one of the three
+///   Prefer* keys survives, only the first in priority order
+///   (D3D11 > Vulkan > OpenGL) is kept, whatever its value; the rest drop.
+pub fn validate(input: &Map<String, Value>) -> ValidationResult {
+    let mut flags: Map<String, Value> = Map::new();
+    let mut dropped: Vec<String> = Vec::new();
+
+    for (key, value) in input {
+        if BOOL_KEYS.contains(&key.as_str()) {
+            match parse_bool(value) {
+                Some(normalized) => {
+                    flags.insert(key.clone(), Value::String(normalized.to_string()));
+                }
+                None => dropped.push(key.clone()),
+            }
+        } else if INT_KEYS.contains(&key.as_str()) {
+            match parse_int(value).filter(|v| int_in_range(key, *v)) {
+                Some(v) => {
+                    flags.insert(key.clone(), Value::String(v.to_string()));
+                }
+                None => dropped.push(key.clone()),
+            }
+        } else {
+            dropped.push(key.clone());
+        }
+    }
+
+    // Mutual exclusion of the graphics API preference keys.
+    let present: Vec<&str> = GRAPHICS_API_PRIORITY
+        .iter()
+        .copied()
+        .filter(|k| flags.contains_key(*k))
+        .collect();
+    if present.len() > 1 {
+        let keep = present[0];
+        for other in GRAPHICS_API_PRIORITY.iter().copied() {
+            if other != keep && flags.remove(other).is_some() {
+                dropped.push(other.to_string());
+            }
+        }
+    }
+
+    ValidationResult { flags, dropped }
+}
+
+fn ins(map: &mut Map<String, Value>, key: &str, value: &str) {
+    map.insert(key.to_string(), Value::String(value.to_string()));
+}
+
+/// Built-in preset flags for a profile.
+///
+/// Always returns `validate(raw).flags` — never a raw, unvalidated map.
+pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
+    let mut raw: Map<String, Value> = Map::new();
+
+    // Common to every preset.
+    ins(&mut raw, "DFFlagTextureQualityOverrideEnabled", "True");
+    ins(&mut raw, "DFFlagDisableDPIScale", "True");
+    ins(&mut raw, "FFlagHandleAltEnterFullscreenManually", "False");
+
+    match p {
+        PerfProfile::Balanced => {
+            ins(&mut raw, "FFlagDebugGraphicsPreferD3D11", "True");
+            ins(&mut raw, "DFIntTextureQualityOverride", "2");
+            ins(&mut raw, "FIntDebugForceMSAASamples", "2");
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "2");
+        }
+        PerfProfile::Competitive => {
+            ins(&mut raw, "FFlagDebugGraphicsPreferVulkan", "True");
+            ins(&mut raw, "DFIntTextureQualityOverride", "1");
+            ins(&mut raw, "FIntDebugForceMSAASamples", "1");
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "1");
+            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
+            ins(&mut raw, "FFlagDebugSkyGray", "True");
+            ins(&mut raw, "FIntFRMMinGrassDistance", "10");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "60");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "50");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "100");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "200");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "400");
+        }
+        PerfProfile::UltraLowSpec => {
+            ins(&mut raw, "FFlagDebugGraphicsPreferD3D11", "True");
+            ins(&mut raw, "DFIntTextureQualityOverride", "0");
+            ins(&mut raw, "FIntDebugForceMSAASamples", "1");
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "0");
+            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
+            ins(&mut raw, "FFlagDebugSkyGray", "True");
+            ins(&mut raw, "FIntFRMMinGrassDistance", "0");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "20");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "25");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "50");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "100");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "200");
+        }
+    }
+
+    validate(&raw).flags
+}
+
+/// Per-game graphics API override. Removes every graphics-API flag from
+/// the preset map, inserts the forced choice ("d3d11" | "vulkan" |
+/// "opengl"), then re-validates — "auto" (or anything unknown) keeps the
+/// preset's own choice untouched.
+pub fn apply_graphics_api(flags: Map<String, Value>, api: &str) -> Map<String, Value> {
+    let key = match api.trim().to_lowercase().as_str() {
+        "d3d11" => "FFlagDebugGraphicsPreferD3D11",
+        "vulkan" => "FFlagDebugGraphicsPreferVulkan",
+        "opengl" => "FFlagDebugGraphicsPreferOpenGL",
+        // "auto" / unknown: keep the preset's own graphics API choice.
+        _ => return validate(&flags).flags,
+    };
+    let mut m = flags;
+    for k in GRAPHICS_API_PRIORITY {
+        m.remove(*k);
+    }
+    m.insert(key.to_string(), Value::String("True".to_string()));
+    validate(&m).flags
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(v: &str) -> Value {
+        Value::String(v.to_string())
+    }
+
+    #[test]
+    fn graphics_api_override_replaces_preset_choice() {
+        let balanced = preset_flags(PerfProfile::Balanced);
+        assert!(balanced.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        let forced = apply_graphics_api(balanced, "vulkan");
+        assert!(forced.contains_key("FFlagDebugGraphicsPreferVulkan"));
+        assert!(!forced.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        let auto = apply_graphics_api(preset_flags(PerfProfile::Balanced), "auto");
+        assert!(auto.contains_key("FFlagDebugGraphicsPreferD3D11"));
+    }
+
+    #[test]
+    fn foreign_flag_is_dropped() {
+        let mut input = Map::new();
+        input.insert("DFIntTaskSchedulerTargetFps".to_string(), s("240"));
+        input.insert("DFFlagDisableDPIScale".to_string(), s("True"));
+        let result = validate(&input);
+        assert!(!result.flags.contains_key("DFIntTaskSchedulerTargetFps"));
+        assert!(result
+            .dropped
+            .iter()
+            .any(|k| k == "DFIntTaskSchedulerTargetFps"));
+        assert_eq!(
+            result.flags.get("DFFlagDisableDPIScale"),
+            Some(&s("True"))
+        );
+    }
+
+    #[test]
+    fn graphics_api_mutual_exclusion_keeps_priority() {
+        let mut input = Map::new();
+        input.insert("FFlagDebugGraphicsPreferOpenGL".to_string(), s("True"));
+        input.insert("FFlagDebugGraphicsPreferVulkan".to_string(), s("True"));
+        input.insert("FFlagDebugGraphicsPreferD3D11".to_string(), s("True"));
+        let result = validate(&input);
+        assert!(result.flags.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        assert!(!result.flags.contains_key("FFlagDebugGraphicsPreferVulkan"));
+        assert!(!result.flags.contains_key("FFlagDebugGraphicsPreferOpenGL"));
+        assert!(result
+            .dropped
+            .iter()
+            .any(|k| k == "FFlagDebugGraphicsPreferVulkan"));
+        assert!(result
+            .dropped
+            .iter()
+            .any(|k| k == "FFlagDebugGraphicsPreferOpenGL"));
+    }
+
+    #[test]
+    fn out_of_range_int_is_dropped() {
+        let mut input = Map::new();
+        input.insert("DFIntTextureQualityOverride".to_string(), s("99"));
+        input.insert("FIntDebugForceMSAASamples".to_string(), s("3"));
+        let result = validate(&input);
+        assert!(result.flags.is_empty());
+        assert!(result
+            .dropped
+            .iter()
+            .any(|k| k == "DFIntTextureQualityOverride"));
+        assert!(result
+            .dropped
+            .iter()
+            .any(|k| k == "FIntDebugForceMSAASamples"));
+        assert_eq!(result.dropped.len(), 2);
+    }
+
+    #[test]
+    fn competitive_preset_has_no_dropped() {
+        let preset = preset_flags(PerfProfile::Competitive);
+        let result = validate(&preset);
+        assert!(result.dropped.is_empty(), "dropped: {:?}", result.dropped);
+        assert_eq!(result.flags.len(), preset.len());
+    }
+}
