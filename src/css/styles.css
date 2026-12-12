@@ -338,6 +338,11 @@ svg { width: 18px; height: 18px; flex: none; }
 .toast.ok { border-left-color: var(--ok); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* ---------- GPU-paused (saat game berjalan: hemat GPU, latar panel tetap dari background-nya) ---------- */
+body.gpu-paused .blob { animation: none; }
+body.gpu-paused * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.gpu-paused .progress-bar.indeterminate { animation: none; }
+
 @media (max-width: 1080px) { .content { padding: 26px 22px 40px; } .games-grid { grid-template-columns: repeat(2,1fr); } .game-card:nth-child(n) { grid-column: span 1; grid-row: span 1; } .game-card:nth-child(1) { grid-column: span 2; } }
 @media (max-width: 640px) { .launch-progress-pill { right: 12px; bottom: 76px; } .btn-player-launch { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) {

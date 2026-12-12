@@ -5,16 +5,18 @@ mod fastflags;
 mod models;
 mod paths;
 mod power;
+mod render_pipeline;
 mod session;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .setup(|_app| {
+        .setup(|app| {
             // Watch RobloxPlayerBeta.exe lifecycle; restores the original
-            // power plan automatically when the game exits.
+            // power plan automatically when the game exits and toggles
+            // the frontend gpu-paused state for the session duration.
             power::recover_on_startup();
-            session::spawn_monitor();
+            session::spawn_monitor(app.handle().clone());
             Ok(())
         })
         .on_window_event(|_window, event| {

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const APP_NAME: &str = "Obsi Client";
-pub const APP_VERSION: &str = "0.11.1";
+pub const APP_VERSION: &str = "0.11.2";
 pub const CUSTOM_FONT_FAMILY: &str = "ObsiClientFont";
 pub const MAX_CUSTOM_FONT_BYTES: usize = 10 * 1024 * 1024;
 
@@ -20,6 +20,13 @@ pub enum PerfProfile {
     Competitive,
     #[serde(rename = "ultra-low", alias = "low", alias = "potato")]
     UltraLowSpec,
+    #[serde(
+        rename = "legacy-igpu",
+        alias = "legacy_igpu",
+        alias = "hd4000",
+        alias = "igpu"
+    )]
+    LegacyIgpu,
 }
 
 impl Default for PerfProfile {
@@ -37,6 +44,9 @@ impl PerfProfile {
             }
             "ultra-low" | "ultralow" | "low" | "potato" | "ringan" => {
                 Some(PerfProfile::UltraLowSpec)
+            }
+            "legacy-igpu" | "legacy_igpu" | "hd4000" | "igpu" | "legacy" => {
+                Some(PerfProfile::LegacyIgpu)
             }
             _ => None,
         }

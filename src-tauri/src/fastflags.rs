@@ -236,6 +236,7 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
     ins(&mut raw, "FFlagHandleAltEnterFullscreenManually", "False");
 
     match p {
+        PerfProfile::LegacyIgpu => return crate::render_pipeline::legacy_igpu_flags(),
         PerfProfile::Balanced => {
             ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "6");
             ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "5");

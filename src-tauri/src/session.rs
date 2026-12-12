@@ -30,14 +30,17 @@ pub fn roblox_running() -> bool {
 /// dan bila status berubah dari berjalan menjadi berhenti, akhiri sesi
 /// daya (`power::end_session`) untuk mengembalikan skema daya asli.
 /// Hanya boleh dipanggil sekali. Thread tidak pernah panic.
-pub fn spawn_monitor() {
-    std::thread::spawn(|| {
+pub fn spawn_monitor(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
         // Start from the real current state so a Roblox process that was
         // already running when the launcher opened is tracked correctly.
         // Require two consecutive "not running" polls (~4s) before ending
         // the session, so a single failed tasklist poll or a very short
         // lived process does not end/restore prematurely.
         let mut was_running = roblox_running();
+        if was_running {
+            crate::render_pipeline::lifecycle::on_game_started(&app);
+        }
         let mut miss_count: u32 = 0;
         loop {
             std::thread::sleep(Duration::from_secs(2));
@@ -45,11 +48,15 @@ pub fn spawn_monitor() {
             if was_running && !now_running {
                 miss_count += 1;
                 if miss_count >= 2 {
+                    crate::render_pipeline::lifecycle::on_game_ended(&app);
                     crate::power::end_session();
                     was_running = false;
                     miss_count = 0;
                 }
             } else {
+                if !was_running && now_running {
+                    crate::render_pipeline::lifecycle::on_game_started(&app);
+                }
                 miss_count = 0;
                 was_running = now_running;
             }
