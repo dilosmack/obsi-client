@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const APP_NAME: &str = "Obsi Client";
-pub const APP_VERSION: &str = "0.11.0";
+pub const APP_VERSION: &str = "0.11.1";
 pub const CUSTOM_FONT_FAMILY: &str = "ObsiClientFont";
 pub const MAX_CUSTOM_FONT_BYTES: usize = 10 * 1024 * 1024;
 

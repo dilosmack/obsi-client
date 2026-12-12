@@ -2334,7 +2334,7 @@ dependencies = [
 
 [[package]]
 name = "obsiclient"
-version = "0.11.0"
+version = "0.11.1"
 dependencies = [
  "md5",
  "serde",

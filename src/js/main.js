@@ -8,14 +8,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /* ---------------- static data (mirrors Rust backend) ---------------- */
 const PROFILES = [
-  { id: 'balanced', label: 'Balanced', desc: 'Seimbang — tekstur & MSAA menengah, API D3D11.' },
-  { id: 'competitive', label: 'Competitive', desc: 'Fokus FPS stabil — tekstur rendah, MSAA 1x, grass & LOD dipangkas, Vulkan.' },
-  { id: 'ultra-low', label: 'Ultra Low Spec', desc: 'PC kentang — tekstur 0, FRM 0, grass minimal, D3D11.' },
+  { id: 'balanced', label: 'Balanced', desc: 'Seimbang — tekstur & MSAA menengah, resolusi render 720p.' },
+  { id: 'competitive', label: 'Competitive', desc: 'Fokus FPS stabil — tekstur rendah, resolusi 480p, grass & LOD dipangkas.' },
+  { id: 'ultra-low', label: 'Ultra Low Spec', desc: 'PC kentang — resolusi 240p, tekstur & efek terendah.' },
 ];
 const PROFILE_FLAGS = {
-  'balanced': { "FFlagDebugGraphicsPreferD3D11": "True", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntDebugFRMQualityLevelOverride": "2", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'competitive': { "FFlagDebugGraphicsPreferVulkan": "True", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntDebugFRMQualityLevelOverride": "1", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FIntFRMMinGrassDistance": "10", "FIntFRMMaxGrassDistance": "60", "DFIntCSGLevelOfDetailSwitchingDistance": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "200", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "400", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'ultra-low': { "FFlagDebugGraphicsPreferD3D11": "True", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntDebugFRMQualityLevelOverride": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "20", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "250", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "750", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "1000", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "100", "FIntGrassMovementReducedMotionFactor": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "DFFlagDebugRenderForceTechnologyVoxel": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FFlagNewLightAttenuation": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'ultra-low': { "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "DFFlagDebugRenderForceTechnologyVoxel": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FFlagNewLightAttenuation": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "1", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
 };
 /* Legacy profile ids (mock only; Tauri backend normalizes via serde aliases). */
 const PROFILE_ALIASES = { 'low': 'ultra-low', 'medium': 'balanced', 'high': 'balanced', 'ultra': 'competitive', 'fps-boost': 'competitive' };
@@ -124,7 +124,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.0' };
+    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.1' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -228,7 +228,7 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'Obsi Client', version: '0.11.0' },
+  appInfo: { name: 'Obsi Client', version: '0.11.1' },
 };
 
 const profileOf = (id) => PROFILES.find((p) => p.id === id) || PROFILES[0];
@@ -328,6 +328,7 @@ function onLaunchProgress(event) {
   const payload = event?.payload ?? event ?? {};
   const percent = payload.percent;
   const message = payload.message ?? '';
+  if (!state.busy) return; // ignore late backend events after launch finished
   const progress = $('launchProgress');
   if (progress) progress.classList.remove('hidden');
   const text = $('launchText');
@@ -379,6 +380,12 @@ function launchRobloxPlayer() {
 }
 
 /* ---------------- games ---------------- */
+function scrollGameDetailIntoView() {
+  const el = $('gameDetail');
+  if (!el) return;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+}
 function renderGames() {
   const q = ($('gameSearch').value || '').toLowerCase();
   const list = state.games.filter((g) => g.name.toLowerCase().includes(q));
@@ -401,6 +408,7 @@ function renderGames() {
       </div>
     </article>`).join('');
   renderDetail();
+  $('gameDetail').classList.toggle('hidden', list.length === 0);
 }
 
 function renderDetail() {
@@ -431,12 +439,13 @@ function renderDetail() {
       ${g.isPreset ? '' : '<button class="btn-danger" id="detailDelete"><svg><use href="#i-trash"/></svg><span>Hapus Game</span></button>'}
     </div>`;
   box.querySelectorAll('[data-profile]').forEach((b) => b.addEventListener('click', async () => {
-    await upsertGame({ ...g, profile: b.dataset.profile });
-    toast(`Profil ${g.name} → ${profileOf(b.dataset.profile).label}`, 'ok');
+    const saved = await upsertGame({ ...g, profile: b.dataset.profile });
+    if (saved) toast(`Profil ${g.name} → ${profileOf(b.dataset.profile).label}`, 'ok');
   }));
   $('detailRegion').addEventListener('change', async (e) => {
-    await upsertGame({ ...g, regionId: e.target.value });
-    toast(`Region ${g.name} → ${regionOf(e.target.value).code}`, 'ok');
+    const saved = await upsertGame({ ...g, regionId: e.target.value });
+    if (saved) toast(`Region ${g.name} → ${regionOf(e.target.value).code}`, 'ok');
+    else e.target.value = g.regionId;
   });
   $('detailPlay').addEventListener('click', () => launchGame(g));
   $('detailActivate').addEventListener('click', async () => {
@@ -516,13 +525,17 @@ function renderRegions() {
 
 /* ---------------- cleaner ---------------- */
 async function scanCache(announce) {
-  $('cacheList').innerHTML = '<div class="loading-row"><span class="spinner"></span> Memindai cache…</div>';
-  try {
-    state.cacheItems = await invoke('scan_cache');
-    state.cacheSelected = new Set(state.cacheItems.filter((i) => i.exists && i.sizeBytes > 0 && i.safe).map((i) => i.id));
-    renderCache();
-    if (announce) toast('Pindaian cache selesai.', 'ok');
-  } catch (e) { $('cacheList').innerHTML = ''; toastErr(e); }
+  if (state._scanning) return state._scanning;
+  state._scanning = (async () => {
+    $('cacheList').innerHTML = '<div class="loading-row"><span class="spinner"></span> Memindai cache…</div>';
+    try {
+      state.cacheItems = await invoke('scan_cache');
+      state.cacheSelected = new Set(state.cacheItems.filter((i) => i.exists && i.sizeBytes > 0 && i.safe).map((i) => i.id));
+      renderCache();
+      if (announce) toast('Pindaian cache selesai.', 'ok');
+    } catch (e) { $('cacheList').innerHTML = ''; toastErr(e); }
+  })();
+  try { await state._scanning; } finally { state._scanning = null; }
 }
 function renderCache() {
   const items = [...state.cacheItems].sort((a, b) => b.sizeBytes - a.sizeBytes);
@@ -761,16 +774,30 @@ function bindEvents() {
       const g = state.games.find((x) => x.id === btn.dataset.id);
       if (!g) return;
       if (btn.dataset.act === 'play') launchGame(g);
-      else if (btn.dataset.act === 'detail') { state.detailGameId = g.id; renderGames(); }
+      else if (btn.dataset.act === 'detail') { state.detailGameId = g.id; renderGames(); scrollGameDetailIntoView(); }
       else if (btn.dataset.act === 'edit') openGameModal(g);
       else if (btn.dataset.act === 'delete') confirmDelete(g);
       return;
     }
-    if (card) { state.detailGameId = card.dataset.card; renderGames(); }
+    if (card) { state.detailGameId = card.dataset.card; renderGames(); scrollGameDetailIntoView(); }
+  });
+  $('gamesGrid').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.target.closest?.('[data-act]')) return;
+    const card = e.target.closest?.('[data-card]');
+    if (!card) return;
+    e.preventDefault();
+    state.detailGameId = card.dataset.card;
+    renderGames();
+    scrollGameDetailIntoView();
   });
   $('gameModalClose').addEventListener('click', closeGameModal);
   $('gameModalCancel').addEventListener('click', closeGameModal);
   $('gameModalBackdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeGameModal(); });
+  ['gameNameInput', 'gamePlaceInput'].forEach((id) => {
+    const inp = $(id);
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('gameModalSave').click(); } });
+  });
   $('gameModalSave').addEventListener('click', async () => {
     const name = $('gameNameInput').value.trim();
     if (!name || name.length > 60) { $('gameModalError').textContent = 'Nama game harus 1-60 karakter.'; return; }

@@ -13,6 +13,7 @@ pub fn run() {
         .setup(|_app| {
             // Watch RobloxPlayerBeta.exe lifecycle; restores the original
             // power plan automatically when the game exits.
+            power::recover_on_startup();
             session::spawn_monitor();
             Ok(())
         })

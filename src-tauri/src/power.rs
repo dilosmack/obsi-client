@@ -11,6 +11,8 @@ use std::sync::{Mutex, OnceLock};
 /// (867b..b51d..d0b7...) — sehingga GUID target sesi harus dicari secara
 /// dinamis berdasarkan nama skema terlebih dahulu.
 pub const HIGH_PERFORMANCE_GUID: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+/// GUID standar "Ultimate Performance" (juga selalu kelas performa).
+pub const STANDARD_ULTIMATE_GUID: &str = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +42,68 @@ fn saved_take() -> Option<String> {
     match saved_slot().lock() {
         Ok(mut g) => g.take(),
         Err(p) => p.into_inner().take(),
+    }
+}
+
+fn saved_set(guid: &str) {
+    match saved_slot().lock() {
+        Ok(mut g) => *g = Some(guid.to_string()),
+        Err(p) => *p.into_inner() = Some(guid.to_string()),
+    }
+}
+
+/// Persisted copy of the original GUID so a crashed/killed launcher does
+/// not poison the next session into treating our own switched plan as
+/// the user's original plan.
+fn persisted_path() -> std::path::PathBuf {
+    crate::paths::app_data_dir().join("power-session.json")
+}
+
+fn persist_saved(guid: &str) {
+    let path = persisted_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(
+        &path,
+        format!("{{\"originalGuid\":\"{guid}\"}}\n"),
+    );
+}
+
+fn clear_persisted() {
+    let _ = std::fs::remove_file(persisted_path());
+}
+
+fn load_persisted() -> Option<String> {
+    let text = std::fs::read_to_string(persisted_path()).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let raw = v.get("originalGuid")?.as_str()?;
+    let (_s, _e, guid) = find_guid(raw)?;
+    Some(guid)
+}
+
+/// Startup recovery: if a previous launcher process died while a
+/// performance plan was active, restore the original plan now and drop
+/// the persisted marker. Best effort, never panics.
+pub fn recover_on_startup() {
+    let Some(original) = load_persisted() else {
+        return;
+    };
+    match active_scheme() {
+        Ok((current, name)) => {
+            if current.eq_ignore_ascii_case(&original) {
+                saved_set(&original);
+                clear_persisted();
+            } else if is_performance_name(&name) {
+                if set_scheme(&original).is_ok() {
+                    saved_set(&original);
+                    clear_persisted();
+                }
+            }
+            // Manual change by the user since: leave it (and the marker
+            // cleanup happens on the next end_session/begin_session).
+        }
+        Err(_) => {}
     }
 }
 
@@ -221,6 +285,15 @@ pub fn resolve_target_guid() -> Option<String> {
         return Some(guid.clone());
     }
 
+    // Prioritas 1b: GUID standar dikenal selalu kelas performa,
+    // walau nama skemanya terlokalisasi ke bahasa lain.
+    if let Some((guid, _)) = entries.iter().find(|(g, _)| {
+        g.eq_ignore_ascii_case(HIGH_PERFORMANCE_GUID)
+            || g.eq_ignore_ascii_case(STANDARD_ULTIMATE_GUID)
+    }) {
+        return Some(guid.clone());
+    }
+
     // Prioritas 2: nama persis "Ultimate Performance".
     let ultimates: Vec<&(String, String)> = entries
         .iter()
@@ -257,6 +330,7 @@ pub fn begin_session() -> Result<PowerStatus, String> {
         };
         if slot.is_none() {
             *slot = Some(guid.clone());
+            persist_saved(&guid);
         }
     }
     if !target.eq_ignore_ascii_case(&guid) {
@@ -267,16 +341,42 @@ pub fn begin_session() -> Result<PowerStatus, String> {
 
 /// Akhiri sesi: kembalikan skema daya ke GUID asli pengguna.
 /// Best effort — semua error diabaikan, tidak pernah panic.
+/// Saved state (memory + disk) is only cleared after a successful
+/// restore; if the user manually changed the plan mid-session, that
+/// choice is respected instead of being overwritten.
 pub fn end_session() {
-    let Some(original) = saved_take() else {
+    let Some(original) = saved_clone() else {
         return;
     };
     match active_scheme() {
-        Ok((current, _)) if current.eq_ignore_ascii_case(&original) => {}
-        // Berbeda dari aslinya (atau tidak bisa dipastikan): set balik.
-        // Mengatur ulang GUID yang sama tidak berbahaya.
-        _ => {
-            let _ = set_scheme(&original);
+        Ok((current, _)) if current.eq_ignore_ascii_case(&original) => {
+            saved_take();
+            clear_persisted();
+        }
+        Ok((_current, name)) => {
+            // If the active plan is still a performance-class plan, it
+            // is almost certainly the one begin_session switched to:
+            // restore the original. (Re-resolving the target here would
+            // exclude the currently active GUID by construction and
+            // misclassify our own switch as a manual change.)
+            // A non-performance active plan means the user changed it
+            // manually mid-session: respect that choice.
+            if is_performance_name(&name) {
+                if set_scheme(&original).is_ok() {
+                    saved_take();
+                    clear_persisted();
+                }
+                // Restore failed: keep saved state for retry/startup.
+            } else {
+                saved_take();
+                clear_persisted();
+            }
+        }
+        Err(_) => {
+            if set_scheme(&original).is_ok() {
+                saved_take();
+                clear_persisted();
+            }
         }
     }
 }

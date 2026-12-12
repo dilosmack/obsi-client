@@ -15,6 +15,32 @@ use std::time::{SystemTime, UNIX_EPOCH};
 // corrupt file backed up instead of silently overwritten).
 // ---------------------------------------------------------------------------
 
+/// Replace `dest` with the already-written `tmp` file WITHOUT deleting
+/// the destination first (Windows `move /Y`), so a crash cannot lose
+/// both copies. On failure the tmp file is left in place for recovery.
+pub(crate) fn replace_file(tmp: &Path, dest: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        let status = std::process::Command::new("cmd")
+            .args(["/C", "move", "/Y"])
+            .arg(tmp)
+            .arg(dest)
+            .status()?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                format!("move gagal (exit {:?})", status.code()),
+            ))
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        std::fs::rename(tmp, dest)
+    }
+}
+
 fn load_config() -> Config {
     let path = paths::config_path();
     let Ok(text) = std::fs::read_to_string(&path) else {
@@ -37,19 +63,54 @@ fn load_config() -> Config {
     }
 }
 
+/// Strict load used before saving: refuse to overwrite an existing
+/// config file that does not parse (it was already backed up to a
+/// .corrupt-* file by load_config), instead of silently wiping it.
+fn load_config_strict() -> Result<Config, String> {
+    let path = paths::config_path();
+    if !path.exists() {
+        return Ok(Config::default());
+    }
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Gagal membaca config yang ada: {e}"))?;
+    let text = text.trim_start_matches('\u{feff}');
+    serde_json::from_str::<Config>(&text).map_err(|e| {
+        format!("Config yang ada tidak valid dan tidak akan ditimpa (salinan .corrupt-* sudah dibuat): {e}")
+    })
+}
+
 fn save_config(cfg: &Config) -> Result<(), String> {
+    save_config_inner(cfg, false)
+}
+
+fn save_config_force(cfg: &Config) -> Result<(), String> {
+    save_config_inner(cfg, true)
+}
+
+fn save_config_inner(cfg: &Config, force: bool) -> Result<(), String> {
+    if !force {
+        let _ = load_config_strict()?;
+    }
     let dir = paths::app_data_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("Gagal membuat folder data Obsi Client: {e}"))?;
     let text = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Gagal menulis config: {e}"))?;
     let tmp = dir.join("config.json.tmp");
     let dest = paths::config_path();
-    std::fs::write(&tmp, &text)
-        .map_err(|e| format!("Gagal menulis config sementara: {e}"))?;
-    if dest.exists() {
-        std::fs::remove_file(&dest).map_err(|e| format!("Gagal mengganti config lama: {e}"))?;
+    {
+        use std::io::Write as _;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&tmp)
+            .map_err(|e| format!("Gagal menulis config sementara: {e}"))?;
+        f.write_all(text.as_bytes())
+            .map_err(|e| format!("Gagal menulis config sementara: {e}"))?;
+        f.sync_all()
+            .map_err(|e| format!("Gagal menyinkronkan config sementara: {e}"))?;
     }
-    std::fs::rename(&tmp, &dest).map_err(|e| format!("Gagal menyimpan config: {e}"))?;
+    replace_file(&tmp, &dest).map_err(|e| format!("Gagal menyimpan config: {e}"))?;
     Ok(())
 }
 
@@ -212,26 +273,38 @@ fn apply_fastflags_to(base_dir: &Path, flags: &serde_json::Map<String, serde_jso
     // automatically and never reach disk.
     let validated = crate::fastflags::validate(flags);
     let flags = &validated.flags;
-    if flags.is_empty() {
-        return false;
-    }
     let _dropped_count = validated.dropped.len();
     let settings_dir = base_dir.join("ClientSettings");
     let target = settings_dir.join("ClientAppSettings.json");
     let mut current: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
     if target.is_file() {
-        if let Ok(text) = std::fs::read_to_string(&target) {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')) {
-                if let serde_json::Value::Object(map) = v {
-                    current = map;
-                }
-            }
-        }
-        // One-time backup of the pre-Obsi Client file.
+        // Corrupt existing file: abort instead of silently wiping every
+        // foreign key by treating it as empty.
+        let Ok(text) = std::fs::read_to_string(&target) else {
+            return false;
+        };
+        let Ok(v) =
+            serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}'))
+        else {
+            return false;
+        };
+        let serde_json::Value::Object(map) = v else {
+            return false;
+        };
+        current = map;
+        // One-time backup of the pre-Obsi Client file (via tmp+replace so
+        // an interrupted copy can never leave a partial backup behind).
         let backup = settings_dir.join("ClientAppSettings.json.obsi-backup");
         if !backup.exists() {
-            let _ = std::fs::copy(&target, &backup);
+            let tmp_backup = settings_dir.join("ClientAppSettings.json.obsi-backup.tmp");
+            if std::fs::copy(&target, &tmp_backup).is_ok() {
+                let _ = replace_file(&tmp_backup, &backup);
+            }
         }
+    } else if flags.is_empty() {
+        // Nothing validated to write and nothing to clean up: do not
+        // create an empty ClientAppSettings.json.
+        return false;
     }
     for k in OWNED_FLAG_KEYS {
         current.remove(*k);
@@ -251,7 +324,24 @@ fn apply_fastflags_to(base_dir: &Path, flags: &serde_json::Map<String, serde_jso
     let Ok(text) = serde_json::to_string_pretty(&sorted) else {
         return false;
     };
-    std::fs::write(&target, text).is_ok()
+    // Atomic write via tmp + replace (never truncate the live file).
+    let tmp = settings_dir.join("ClientAppSettings.json.obsi-tmp");
+    {
+        use std::io::Write as _;
+        let Ok(mut f) = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&tmp)
+        else {
+            return false;
+        };
+        if f.write_all(text.as_bytes()).is_err() || f.sync_all().is_err() {
+            let _ = std::fs::remove_file(&tmp);
+            return false;
+        }
+    }
+    replace_file(&tmp, &target).is_ok()
 }
 
 fn spawn_detached(exe: &Path, args: &[String]) -> Result<u32, String> {
@@ -293,7 +383,12 @@ fn spawn_many(exe: &Path, args: &[String], count: u32, method_label: &str) -> Re
     let mut first_pid: Option<u32> = None;
     let mut launched: u32 = 0;
     let mut last_err = String::new();
-    for _ in 0..count {
+    for i in 0..count {
+        if i > 0 {
+            // Small gap between instances so they do not collide on
+            // single-instance mechanisms / temp-file setup.
+            std::thread::sleep(std::time::Duration::from_millis(750));
+        }
         match spawn_detached(exe, args) {
             Ok(pid) => {
                 if first_pid.is_none() {
@@ -305,11 +400,14 @@ fn spawn_many(exe: &Path, args: &[String], count: u32, method_label: &str) -> Re
         }
     }
     if launched > 0 {
-        let msg = if launched > 1 {
+        let mut msg = if launched > 1 {
             format!("Roblox diluncurkan via {method_label} ({launched} instance). Catatan: Roblox/Corestrap saat ini dapat membatasi multi-instance.")
         } else {
             format!("Roblox diluncurkan via {method_label}.")
         };
+        if launched < count && !last_err.is_empty() {
+            msg.push_str(&format!(" ({launched}/{count} instance berhasil; error terakhir: {last_err})"));
+        }
         Ok(LaunchResult {
             ok: true,
             method: method_label.to_string(),
@@ -345,6 +443,13 @@ pub fn launch_game(
     instance_count: Option<u32>,
 ) -> Result<LaunchResult, String> {
     let _ = region_id; // region choice is stored per-game; Roblox has no region API.
+    // Only one launch at a time: a concurrent second launch would race
+    // the bootstrapper download/extract and the power-session handling.
+    static LAUNCH_LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+    let _launch_guard = LAUNCH_LOCK
+        .get_or_init(|| std::sync::Mutex::new(()))
+        .try_lock()
+        .map_err(|_| "Launch lain sedang berjalan — tunggu sampai selesai.".to_string())?;
     let cfg = load_config();
     let place = match &place_id {
         Some(p) if !p.trim().is_empty() => Some(validate_place_id(p)?),
@@ -402,15 +507,35 @@ pub fn launch_game(
         1
     };
 
-    // Safe pre-launch cleanup: only Roblox log/temp files, never binaries.
-    let _ = crate::session::clean_prelaunch_inner();
-
-    // OS power optimisation: switch to the performance plan while the
-    // game runs; restored by the session monitor when Roblox exits or
-    // by the launcher-close handler in lib.rs.
-    if cfg.settings.auto_power_plan {
-        let _ = crate::power::begin_session();
+    // Safe pre-launch cleanup: only Roblox log/temp files, never
+    // binaries, and skipped entirely while a Roblox instance is already
+    // running (its open logs must not be disturbed).
+    if let Ok(pre) = crate::session::clean_prelaunch_inner() {
+        if pre.files_deleted > 0 || pre.failed > 0 {
+            let _ = app.emit(
+                "launch-progress",
+                serde_json::json!({
+                    "stage": "checking",
+                    "percent": null,
+                    "message": format!(
+                        "Pembersihan pra-launch: {} berkas dibersihkan, {} gagal.",
+                        pre.files_deleted, pre.failed
+                    ),
+                }),
+            );
+        }
     }
+
+    // OS power optimisation starts only once a spawn is actually about
+    // to happen (see begin_power calls below), so a failed download
+    // cannot leak the performance plan. Restored by the session
+    // monitor when Roblox exits, by the launcher-close handler, or
+    // explicitly on the error returns at the bottom of this function.
+    let begin_power = |cfg: &Config| {
+        if cfg.settings.auto_power_plan {
+            let _ = crate::power::begin_session();
+        }
+    };
 
     // Primary path: Obsi Client's built-in bootstrapper makes sure its own
     // copy of the player exists (downloading it on first run / new version),
@@ -431,6 +556,7 @@ pub fn launch_game(
                 }
             }
             let args: Vec<String> = vec![deep_link.clone()];
+            begin_power(&cfg);
             match spawn_many(&exe, &args, count, "Obsi Client (built-in)") {
                 Ok(result) => {
                     emit_launch_done(&app, &result.message);
@@ -442,22 +568,22 @@ pub fn launch_game(
         Err(e) => primary_err = Some(e),
     }
 
-    // Fallback 1: another installed player exe, spawned directly. Require
-    // the AppSettings.xml completion marker so a half-downloaded Obsi
-    // version folder is never launched, and skip the exe that just failed.
-    if let Some(exe) = paths::find_player_exe().filter(|exe| {
-        builtin_exe.as_deref() != Some(exe.as_path())
-            && exe
-                .parent()
-                .map(|d| d.join("AppSettings.xml").is_file())
-                .unwrap_or(false)
-    }) {
+    // Fallback 1: other installed player exes, tried one by one in
+    // priority order (Obsi's own Versions first, then the other roots,
+    // newest first within each). Each candidate must carry the
+    // AppSettings.xml completion marker, and the exe that just failed
+    // on the primary path is skipped.
+    for exe in paths::player_candidates() {
+        if builtin_exe.as_deref() == Some(exe.as_path()) {
+            continue;
+        }
         if !flags.is_empty() {
             if let Some(dir) = exe.parent() {
                 apply_fastflags_to(dir, &flags);
             }
         }
         let args: Vec<String> = vec![deep_link.clone()];
+        begin_power(&cfg);
         match spawn_many(&exe, &args, count, "RobloxPlayer langsung") {
             Ok(result) => {
                 emit_launch_done(&app, &result.message);
@@ -479,6 +605,7 @@ pub fn launch_game(
             }
         }
         let args: Vec<String> = vec!["-player".to_string(), deep_link.clone(), "-quiet".to_string()];
+        begin_power(&cfg);
         match spawn_many(&exe, &args, count, name) {
             Ok(result) => {
                 emit_launch_done(&app, &result.message);
@@ -491,6 +618,7 @@ pub fn launch_game(
     // Fallback 3: protocol handler, or the official download page. Only if
     // this also fails does the bootstrapper error reach the user.
     if place.is_some() {
+        begin_power(&cfg);
         match open_url(&deep_link) {
             Ok(()) => {
                 let result = LaunchResult {
@@ -502,12 +630,16 @@ pub fn launch_game(
                 emit_launch_done(&app, &result.message);
                 Ok(result)
             }
-            Err(e) => Err(match primary_err {
-                Some(primary) if !primary.is_empty() => format!("{primary}; protokol juga gagal: {e}"),
-                _ => e,
-            }),
+            Err(e) => {
+                crate::power::end_session();
+                Err(match primary_err {
+                    Some(primary) if !primary.is_empty() => format!("{primary}; protokol juga gagal: {e}"),
+                    _ => e,
+                })
+            }
         }
     } else {
+        begin_power(&cfg);
         match open_url("https://www.roblox.com/download") {
             Ok(()) => {
                 let result = LaunchResult {
@@ -519,10 +651,13 @@ pub fn launch_game(
                 emit_launch_done(&app, &result.message);
                 Ok(result)
             }
-            Err(e) => Err(match primary_err {
-                Some(primary) if !primary.is_empty() => format!("{primary}; membuka halaman download juga gagal: {e}"),
-                _ => e,
-            }),
+            Err(e) => {
+                crate::power::end_session();
+                Err(match primary_err {
+                    Some(primary) if !primary.is_empty() => format!("{primary}; membuka halaman download juga gagal: {e}"),
+                    _ => e,
+                })
+            }
         }
     }
 }
@@ -697,7 +832,7 @@ pub fn get_selected_game_id() -> Option<String> {
 #[tauri::command]
 pub fn reset_all() -> Result<Config, String> {
     let cfg = Config::default();
-    save_config(&cfg)?;
+    save_config_force(&cfg)?;
     Ok(cfg)
 }
 
@@ -1177,6 +1312,42 @@ pub fn save_custom_font(
 #[tauri::command]
 pub fn get_custom_font() -> Option<FontData> {
     let dir = paths::fonts_dir();
+    let read_font = |p: &Path| -> Option<FontData> {
+        let ext = p.extension()?.to_string_lossy().to_lowercase();
+        if ext != "ttf" && ext != "otf" {
+            return None;
+        }
+        let data = std::fs::read(p).ok()?;
+        if data.is_empty() || data.len() > MAX_CUSTOM_FONT_BYTES {
+            return None;
+        }
+        Some(FontData {
+            font_family: CUSTOM_FONT_FAMILY.to_string(),
+            file_name: p
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            ext: ext.clone(),
+            mime: if ext == "otf" {
+                "font/otf".to_string()
+            } else {
+                "font/ttf".to_string()
+            },
+            data_base64: b64_encode(&data),
+        })
+    };
+    // Prefer exactly the file recorded in settings (a same-extension
+    // leftover from an earlier import must never shadow it).
+    let cfg = load_config();
+    if let Some(name) = cfg.settings.custom_font_file.as_deref() {
+        if let Some(base) = Path::new(name).file_name() {
+            let p = dir.join(base);
+            if let Some(fd) = read_font(&p) {
+                return Some(fd);
+            }
+        }
+    }
+    // Fallback: scan the fonts dir (ttf first, then otf).
     for ext in ["ttf", "otf"] {
         if let Ok(rd) = std::fs::read_dir(&dir) {
             for entry in rd.flatten() {
@@ -1186,21 +1357,8 @@ pub fn get_custom_font() -> Option<FontData> {
                     .map(|e| e.to_string_lossy().to_lowercase() == ext)
                     .unwrap_or(false);
                 if is_ext {
-                    if let Ok(data) = std::fs::read(&p) {
-                        return Some(FontData {
-                            font_family: CUSTOM_FONT_FAMILY.to_string(),
-                            file_name: p
-                                .file_name()
-                                .map(|n| n.to_string_lossy().to_string())
-                                .unwrap_or_default(),
-                            ext: ext.to_string(),
-                            mime: if ext == "otf" {
-                                "font/otf".to_string()
-                            } else {
-                                "font/ttf".to_string()
-                            },
-                            data_base64: b64_encode(&data),
-                        });
+                    if let Some(fd) = read_font(&p) {
+                        return Some(fd);
                     }
                 }
             }

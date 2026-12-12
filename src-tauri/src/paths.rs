@@ -55,7 +55,9 @@ pub fn own_player_exe() -> Option<PathBuf> {
     if let Ok(rd) = std::fs::read_dir(&versions) {
         for entry in rd.flatten() {
             let p = entry.path().join("RobloxPlayerBeta.exe");
-            if p.is_file() {
+            // Only complete installs count (exe + completion marker), so
+            // a half-downloaded folder is never reported as installed.
+            if p.is_file() && entry.path().join("AppSettings.xml").is_file() {
                 cands.push(p);
             }
         }
@@ -105,6 +107,39 @@ pub fn versions_dirs() -> Vec<PathBuf> {
         local.join("Bloxstrap").join("Versions"),
         local.join("Corestrap").join("Versions"),
     ]
+}
+
+/// Every installed RobloxPlayerBeta.exe with the completion marker, in
+/// priority order: Obsi's own Versions first, then the other roots, each
+/// newest-first. Used to try fallback candidates one by one.
+pub fn player_candidates() -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    for versions in versions_dirs() {
+        if !versions.is_dir() {
+            continue;
+        }
+        let mut cands: Vec<PathBuf> = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&versions) {
+            for entry in rd.flatten() {
+                let p = entry.path().join("RobloxPlayerBeta.exe");
+                if p.is_file() && entry.path().join("AppSettings.xml").is_file() {
+                    cands.push(p);
+                }
+            }
+        }
+        let mtime = |p: &PathBuf| {
+            std::fs::metadata(p)
+                .and_then(|m| m.modified())
+                .unwrap_or(SystemTime::UNIX_EPOCH)
+        };
+        cands.sort_by(|a, b| mtime(b).cmp(&mtime(a)));
+        for c in cands {
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
+    }
+    out
 }
 
 fn find_newest_in_versions(exe_name: &str) -> Option<PathBuf> {

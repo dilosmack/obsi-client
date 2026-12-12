@@ -20,6 +20,14 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "DFFlagTextureQualityOverrideEnabled",
     "DFFlagDisableDPIScale",
     "FFlagHandleAltEnterFullscreenManually",
+    "FFlagDisablePostFx",
+    "FFlagFastGPULightCulling3",
+    "FFlagDebugForceFSMCPULightCulling",
+    "FFlagNewLightAttenuation",
+    "DFFlagDebugRenderForceTechnologyVoxel",
+    "FFlagMovePrerender",
+    "FFlagDebugCheckRenderThreading",
+    "FFlagRenderDebugCheckThreading2",
     // Int
     "DFIntDebugFRMQualityLevelOverride",
     "DFIntTextureQualityOverride",
@@ -30,6 +38,20 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "DFIntCSGLevelOfDetailSwitchingDistanceL12",
     "DFIntCSGLevelOfDetailSwitchingDistanceL23",
     "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+    "FIntRomarkStartWithGraphicQualityLevel",
+    "DFIntDebugDynamicRenderKiloPixels",
+    "FIntGrassMovementReducedMotionFactor",
+    "FIntRenderGrassDetailStrands",
+    "FIntRenderShadowIntensity",
+    "FIntRenderLocalLightUpdatesMax",
+    "FIntRenderLocalLightUpdatesMin",
+    "FIntRenderLocalLightFadeInMs",
+    "FIntTerrainArraySliceSize",
+    "DFIntTextureCompositorActiveJobs",
+    "DFIntPerformanceControlTextureQualityBestUtility",
+    "FIntDebugTextureManagerSkipMips",
+    "FIntRobloxGuiBlurIntensity",
+    "DFIntMaxFrameBufferSize",
 ];
 
 const BOOL_KEYS: &[&str] = &[
@@ -41,6 +63,14 @@ const BOOL_KEYS: &[&str] = &[
     "DFFlagTextureQualityOverrideEnabled",
     "DFFlagDisableDPIScale",
     "FFlagHandleAltEnterFullscreenManually",
+    "FFlagDisablePostFx",
+    "FFlagFastGPULightCulling3",
+    "FFlagDebugForceFSMCPULightCulling",
+    "FFlagNewLightAttenuation",
+    "DFFlagDebugRenderForceTechnologyVoxel",
+    "FFlagMovePrerender",
+    "FFlagDebugCheckRenderThreading",
+    "FFlagRenderDebugCheckThreading2",
 ];
 
 const INT_KEYS: &[&str] = &[
@@ -53,6 +83,20 @@ const INT_KEYS: &[&str] = &[
     "DFIntCSGLevelOfDetailSwitchingDistanceL12",
     "DFIntCSGLevelOfDetailSwitchingDistanceL23",
     "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+    "FIntRomarkStartWithGraphicQualityLevel",
+    "DFIntDebugDynamicRenderKiloPixels",
+    "FIntGrassMovementReducedMotionFactor",
+    "FIntRenderGrassDetailStrands",
+    "FIntRenderShadowIntensity",
+    "FIntRenderLocalLightUpdatesMax",
+    "FIntRenderLocalLightUpdatesMin",
+    "FIntRenderLocalLightFadeInMs",
+    "FIntTerrainArraySliceSize",
+    "DFIntTextureCompositorActiveJobs",
+    "DFIntPerformanceControlTextureQualityBestUtility",
+    "FIntDebugTextureManagerSkipMips",
+    "FIntRobloxGuiBlurIntensity",
+    "DFIntMaxFrameBufferSize",
 ];
 
 /// Graphics API keys in priority order: D3D11 > Vulkan > OpenGL.
@@ -102,9 +146,14 @@ fn parse_int(value: &Value) -> Option<i64> {
 
 fn int_in_range(key: &str, v: i64) -> bool {
     match key {
-        "DFIntDebugFRMQualityLevelOverride" | "DFIntTextureQualityOverride" => {
-            (0..=3).contains(&v)
-        }
+        // FRM quality level scale is 1..=21 in current bootstrapper
+        // enums (Froststrap/Voidstrap); 0 is not a valid level.
+        "DFIntDebugFRMQualityLevelOverride" => (1..=21).contains(&v),
+        "DFIntTextureQualityOverride" => (0..=3).contains(&v),
+        "FIntRomarkStartWithGraphicQualityLevel" => (-1..=10).contains(&v),
+        "DFIntDebugDynamicRenderKiloPixels" => (16..=8192).contains(&v),
+        "DFIntPerformanceControlTextureQualityBestUtility" => (-10..=10).contains(&v),
+        "FIntDebugTextureManagerSkipMips" => (-1..=16).contains(&v),
         "FIntDebugForceMSAASamples" => matches!(v, 1 | 2 | 4),
         // FIntFRMMinGrassDistance, FIntFRMMaxGrassDistance and the four
         // DFIntCSGLevelOfDetailSwitchingDistance* keys: 0..=10000.
@@ -153,7 +202,13 @@ pub fn validate(input: &Map<String, Value>) -> ValidationResult {
         .filter(|k| flags.contains_key(*k))
         .collect();
     if present.len() > 1 {
-        let keep = present[0];
+        // Prefer a key that actually enables an API ("True"); only if
+        // none of them is "True" fall back to plain priority order.
+        let keep = present
+            .iter()
+            .copied()
+            .find(|k| flags.get(*k) == Some(&Value::String("True".to_string())))
+            .unwrap_or(present[0]);
         for other in GRAPHICS_API_PRIORITY.iter().copied() {
             if other != keep && flags.remove(other).is_some() {
                 dropped.push(other.to_string());
@@ -174,45 +229,102 @@ fn ins(map: &mut Map<String, Value>, key: &str, value: &str) {
 pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
     let mut raw: Map<String, Value> = Map::new();
 
-    // Common to every preset.
+    // Common to every preset. (Graphics API is intentionally not forced
+    // by any preset: the engine default applies unless the user picks
+    // an override in Setting 4play / per-game settings.)
     ins(&mut raw, "DFFlagTextureQualityOverrideEnabled", "True");
-    ins(&mut raw, "DFFlagDisableDPIScale", "True");
     ins(&mut raw, "FFlagHandleAltEnterFullscreenManually", "False");
 
     match p {
         PerfProfile::Balanced => {
-            ins(&mut raw, "FFlagDebugGraphicsPreferD3D11", "True");
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "6");
+            ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "5");
+            ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "922");
             ins(&mut raw, "DFIntTextureQualityOverride", "2");
             ins(&mut raw, "FIntDebugForceMSAASamples", "2");
-            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "2");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "250");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "500");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "750");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "1000");
+            ins(&mut raw, "FIntFRMMinGrassDistance", "0");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "100");
+            ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
+            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
+            ins(&mut raw, "FFlagDebugSkyGray", "True");
+            ins(&mut raw, "FFlagDisablePostFx", "True");
+            ins(&mut raw, "FIntRenderShadowIntensity", "0");
+            ins(&mut raw, "FFlagFastGPULightCulling3", "True");
+            ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
+            ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
         PerfProfile::Competitive => {
-            ins(&mut raw, "FFlagDebugGraphicsPreferVulkan", "True");
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "3");
+            ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "2");
+            ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "410");
             ins(&mut raw, "DFIntTextureQualityOverride", "1");
             ins(&mut raw, "FIntDebugForceMSAASamples", "1");
-            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "1");
-            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
-            ins(&mut raw, "FFlagDebugSkyGray", "True");
-            ins(&mut raw, "FIntFRMMinGrassDistance", "10");
-            ins(&mut raw, "FIntFRMMaxGrassDistance", "60");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "50");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "100");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "200");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "400");
-        }
-        PerfProfile::UltraLowSpec => {
-            ins(&mut raw, "FFlagDebugGraphicsPreferD3D11", "True");
-            ins(&mut raw, "DFIntTextureQualityOverride", "0");
-            ins(&mut raw, "FIntDebugForceMSAASamples", "1");
-            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "0");
-            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
-            ins(&mut raw, "FFlagDebugSkyGray", "True");
-            ins(&mut raw, "FIntFRMMinGrassDistance", "0");
-            ins(&mut raw, "FIntFRMMaxGrassDistance", "20");
             ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "25");
             ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "50");
             ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "100");
             ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "200");
+            ins(&mut raw, "FIntFRMMinGrassDistance", "0");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "0");
+            ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
+            ins(&mut raw, "FIntRenderGrassDetailStrands", "0");
+            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
+            ins(&mut raw, "FFlagDebugSkyGray", "True");
+            ins(&mut raw, "FFlagDisablePostFx", "True");
+            ins(&mut raw, "FIntRenderShadowIntensity", "0");
+            ins(&mut raw, "DFFlagDebugRenderForceTechnologyVoxel", "True");
+            ins(&mut raw, "FFlagFastGPULightCulling3", "True");
+            ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
+            ins(&mut raw, "FFlagNewLightAttenuation", "True");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "8");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "6");
+            ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
+            ins(&mut raw, "FIntTerrainArraySliceSize", "4");
+            ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
+            ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
+            ins(&mut raw, "FFlagMovePrerender", "True");
+            ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
+            ins(&mut raw, "FFlagRenderDebugCheckThreading2", "True");
+            ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
+            ins(&mut raw, "DFFlagDisableDPIScale", "True");
+        }
+        PerfProfile::UltraLowSpec => {
+            ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "1");
+            ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "1");
+            ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "102");
+            ins(&mut raw, "DFIntTextureQualityOverride", "0");
+            ins(&mut raw, "FIntDebugForceMSAASamples", "1");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "0");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "0");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "0");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "0");
+            ins(&mut raw, "FIntFRMMinGrassDistance", "0");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "0");
+            ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
+            ins(&mut raw, "FIntRenderGrassDetailStrands", "0");
+            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
+            ins(&mut raw, "FFlagDebugSkyGray", "True");
+            ins(&mut raw, "FFlagDisablePostFx", "True");
+            ins(&mut raw, "FIntRenderShadowIntensity", "0");
+            ins(&mut raw, "DFFlagDebugRenderForceTechnologyVoxel", "True");
+            ins(&mut raw, "FFlagFastGPULightCulling3", "True");
+            ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
+            ins(&mut raw, "FFlagNewLightAttenuation", "True");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "1");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "1");
+            ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
+            ins(&mut raw, "FIntTerrainArraySliceSize", "4");
+            ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
+            ins(&mut raw, "DFIntPerformanceControlTextureQualityBestUtility", "-1");
+            ins(&mut raw, "FIntDebugTextureManagerSkipMips", "8");
+            ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
+            ins(&mut raw, "FFlagMovePrerender", "True");
+            ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
+            ins(&mut raw, "FFlagRenderDebugCheckThreading2", "True");
+            ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
         }
     }
 
@@ -249,13 +361,20 @@ mod tests {
 
     #[test]
     fn graphics_api_override_replaces_preset_choice() {
+        // Presets no longer force a graphics API (engine default applies);
+        // an explicit override must add exactly the chosen API, and
+        // "auto" must leave the preset map untouched.
         let balanced = preset_flags(PerfProfile::Balanced);
-        assert!(balanced.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        assert!(!balanced.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        assert!(!balanced.contains_key("FFlagDebugGraphicsPreferVulkan"));
+        assert!(!balanced.contains_key("FFlagDebugGraphicsPreferOpenGL"));
         let forced = apply_graphics_api(balanced, "vulkan");
         assert!(forced.contains_key("FFlagDebugGraphicsPreferVulkan"));
         assert!(!forced.contains_key("FFlagDebugGraphicsPreferD3D11"));
         let auto = apply_graphics_api(preset_flags(PerfProfile::Balanced), "auto");
-        assert!(auto.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        assert!(!auto.contains_key("FFlagDebugGraphicsPreferD3D11"));
+        assert!(!auto.contains_key("FFlagDebugGraphicsPreferVulkan"));
+        assert!(!auto.contains_key("FFlagDebugGraphicsPreferOpenGL"));
     }
 
     #[test]

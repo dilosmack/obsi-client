@@ -125,14 +125,22 @@ pub fn get_latest_version() -> Result<LatestVersion, String> {
         let url = format!("{host}/v2/client-version/WindowsPlayer/channel/LIVE");
         match get_text(&agent, &url) {
             Ok(text) => {
-                let raw: RawLatest = serde_json::from_str(&text)
-                    .map_err(|e| format!("Respons versi Roblox tidak valid: {e}"))?;
-                let version = raw.version.trim().to_string();
-                let upload = raw.upload.trim().to_string();
-                if version.is_empty() || upload.is_empty() {
-                    return Err("Respons versi Roblox kosong (version/clientVersionUpload).".to_string());
+                // Parse failures are per-host errors: try the next host
+                // before giving up entirely.
+                match serde_json::from_str::<RawLatest>(&text) {
+                    Ok(raw) => {
+                        let version = raw.version.trim().to_string();
+                        let upload = raw.upload.trim().to_string();
+                        if version.is_empty() || upload.is_empty() {
+                            last_err = "Respons versi Roblox kosong (version/clientVersionUpload).".to_string();
+                            continue;
+                        }
+                        return Ok(LatestVersion { version, upload });
+                    }
+                    Err(e) => {
+                        last_err = format!("Respons versi Roblox tidak valid: {e}");
+                    }
                 }
-                return Ok(LatestVersion { version, upload });
             }
             Err(e) => last_err = e,
         }
@@ -183,7 +191,10 @@ fn fetch_manifest(agent: &ureq::Agent, upload: &str) -> Result<Vec<ManifestPacka
     for host in SETUP_HOSTS {
         let url = format!("{host}/{upload}-rbxPkgManifest.txt");
         match get_text(agent, &url) {
-            Ok(text) => return parse_manifest(&text),
+            Ok(text) => match parse_manifest(&text) {
+                Ok(pkgs) => return Ok(pkgs),
+                Err(e) => last_err = e,
+            },
             Err(e) => last_err = e,
         }
     }
@@ -207,7 +218,19 @@ fn percent_of(done: u64, total: u64) -> Option<u32> {
 }
 
 fn is_complete_version_dir(dir: &Path) -> bool {
-    dir.join("RobloxPlayerBeta.exe").is_file() && dir.join("AppSettings.xml").is_file()
+    // Presence alone is not enough: a truncated/0-byte exe or an empty
+    // marker (interrupted write) must not count as a complete install.
+    let exe = dir.join("RobloxPlayerBeta.exe");
+    let Ok(md) = std::fs::metadata(&exe) else {
+        return false;
+    };
+    if !md.is_file() || md.len() < 10_000_000 {
+        return false;
+    }
+    let Ok(xml) = std::fs::read_to_string(dir.join("AppSettings.xml")) else {
+        return false;
+    };
+    xml.contains("<Settings>") && xml.contains("ContentFolder")
 }
 
 /// Newest complete Obsi-owned install (exe + AppSettings.xml), for offline
@@ -257,16 +280,50 @@ fn clean_tmp_zips(tmp_dir: &Path) {
     }
 }
 
+/// Full paths of currently running RobloxPlayerBeta.exe processes
+/// (Windows only; empty on failure/other platforms).
+fn running_player_exe_paths() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let out = std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                "(Get-Process RobloxPlayerBeta -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path -ErrorAction SilentlyContinue)",
+            ])
+            .creation_flags(0x0800_0000)
+            .output();
+        match out {
+            Ok(out) => String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .map(|l| l.trim())
+                .filter(|l| !l.is_empty())
+                .map(PathBuf::from)
+                .collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 /// After a fully successful install, delete other `version-*` folders in
 /// Obsi's own Versions dir. Failures are ignored: cleanup must never fail
-/// a launch.
+/// a launch. Folders whose player is currently running are always kept.
 fn cleanup_old_versions(keep_dir: &Path) {
     let versions = paths::own_versions_dir();
+    let running = running_player_exe_paths();
     if let Ok(rd) = std::fs::read_dir(&versions) {
         for entry in rd.flatten() {
             let dir = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             if dir.is_dir() && name.starts_with("version-") && dir != keep_dir {
+                if running.iter().any(|p| p.starts_with(&dir)) {
+                    continue;
+                }
                 let _ = std::fs::remove_dir_all(&dir);
             }
         }
@@ -305,6 +362,7 @@ fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Resu
     let root = dest_dir.join(extract_root);
     std::fs::create_dir_all(&root)
         .map_err(|e| format!("Membuat folder {} gagal: {e}", root.display()))?;
+    let mut rejected_files: u64 = 0;
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
@@ -312,7 +370,12 @@ fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Resu
         let is_dir = entry.is_dir();
         let rel = safe_entry_path(entry.name(), entry.enclosed_name());
         let Some(rel) = rel else {
-            // Unsafe entry (zip-slip attempt or meaningless root entry): skip it.
+            // Unsafe entry (zip-slip attempt or meaningless root entry):
+            // skip the entry, but count rejected FILES so a package with
+            // silently dropped payload is not marked a complete install.
+            if !is_dir {
+                rejected_files += 1;
+            }
             continue;
         };
         let out_path = root.join(&rel);
@@ -329,6 +392,12 @@ fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Resu
             .map_err(|e| format!("Menulis {} gagal: {e}", out_path.display()))?;
         std::io::copy(&mut entry, &mut out)
             .map_err(|e| format!("Mengekstrak {} gagal: {e}", out_path.display()))?;
+    }
+    if rejected_files > 0 {
+        return Err(format!(
+            "Ekstraksi {} ditolak sebagian: {rejected_files} entri file tidak aman terlewati; instalasi dianggap gagal.",
+            zip_path.display()
+        ));
     }
     Ok(())
 }
@@ -414,6 +483,20 @@ fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String>
         "Memeriksa versi Roblox terbaru...",
     ));
     let latest = get_latest_version()?;
+    // The upload string comes from the network and becomes a folder
+    // name: only accept the expected `version-<alphanumerics>` shape so
+    // a hostile/corrupt response cannot traverse out of Versions.
+    let upload_ok = latest
+        .upload
+        .strip_prefix("version-")
+        .map(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .unwrap_or(false);
+    if !upload_ok {
+        return Err(format!(
+            "clientVersionUpload dari server tidak valid: {:?}",
+            latest.upload
+        ));
+    }
     progress(&LaunchProgress::new(
         "checking",
         None,
@@ -493,9 +576,16 @@ fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String>
             dest_dir.display()
         ));
     }
-    // Completion marker goes last, after every package succeeded.
-    std::fs::write(dest_dir.join("AppSettings.xml"), APP_SETTINGS_XML)
-        .map_err(|e| format!("Menulis AppSettings.xml gagal: {e}"))?;
+    // Completion marker goes last, after every package succeeded, and
+    // is itself written atomically so an interrupted write can never
+    // leave a partial marker that looks complete.
+    {
+        let tmp_marker = dest_dir.join("AppSettings.xml.obsi-tmp");
+        std::fs::write(&tmp_marker, APP_SETTINGS_XML)
+            .map_err(|e| format!("Menulis AppSettings.xml gagal: {e}"))?;
+        crate::commands::replace_file(&tmp_marker, &dest_dir.join("AppSettings.xml"))
+            .map_err(|e| format!("Menulis AppSettings.xml gagal: {e}"))?;
+    }
 
     cleanup_old_versions(&dest_dir);
 

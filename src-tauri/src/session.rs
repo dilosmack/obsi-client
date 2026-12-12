@@ -32,14 +32,27 @@ pub fn roblox_running() -> bool {
 /// Hanya boleh dipanggil sekali. Thread tidak pernah panic.
 pub fn spawn_monitor() {
     std::thread::spawn(|| {
-        let mut was_running = false;
+        // Start from the real current state so a Roblox process that was
+        // already running when the launcher opened is tracked correctly.
+        // Require two consecutive "not running" polls (~4s) before ending
+        // the session, so a single failed tasklist poll or a very short
+        // lived process does not end/restore prematurely.
+        let mut was_running = roblox_running();
+        let mut miss_count: u32 = 0;
         loop {
             std::thread::sleep(Duration::from_secs(2));
             let now_running = roblox_running();
             if was_running && !now_running {
-                crate::power::end_session();
+                miss_count += 1;
+                if miss_count >= 2 {
+                    crate::power::end_session();
+                    was_running = false;
+                    miss_count = 0;
+                }
+            } else {
+                miss_count = 0;
+                was_running = now_running;
             }
-            was_running = now_running;
         }
     });
 }
@@ -152,6 +165,16 @@ fn delete_contents_prelaunch(root: &Path, errors: &mut Vec<String>) -> (u64, u64
 /// di-canonicalize dan wajib berada di dalam %LOCALAPPDATA% kanonik;
 /// target yang tidak lolos validasi dilewati dan dicatat sebagai error.
 pub fn clean_prelaunch_inner() -> Result<PrelaunchResult, String> {
+    // Never wipe logs/temp of a Roblox instance that is already running:
+    // its open log files and watcher would be disturbed for no benefit.
+    if roblox_running() {
+        return Ok(PrelaunchResult {
+            freed_bytes: 0,
+            files_deleted: 0,
+            failed: 0,
+            errors: Vec::new(),
+        });
+    }
     let mut result = PrelaunchResult {
         freed_bytes: 0,
         files_deleted: 0,
@@ -162,6 +185,10 @@ pub fn clean_prelaunch_inner() -> Result<PrelaunchResult, String> {
     let local = crate::paths::local_app_data();
     let allowed_root =
         std::fs::canonicalize(&local).unwrap_or_else(|_| crate::paths::local_app_data());
+    // %TEMP% can legally live outside %LOCALAPPDATA%; allow it as a
+    // second root so the temp targets are not always blocked there.
+    let allowed_temp =
+        std::fs::canonicalize(crate::paths::temp_dir()).unwrap_or_else(|_| crate::paths::temp_dir());
 
     for target in prelaunch_targets() {
         if !target.is_dir() {
@@ -192,7 +219,9 @@ pub fn clean_prelaunch_inner() -> Result<PrelaunchResult, String> {
                 continue;
             }
         };
-        if canon == allowed_root || !canon.starts_with(&allowed_root) {
+        if canon == allowed_root
+            || (!canon.starts_with(&allowed_root) && !canon.starts_with(&allowed_temp))
+        {
             result.failed += 1;
             push_error(
                 &mut result.errors,

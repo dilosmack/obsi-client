@@ -98,11 +98,25 @@ fn find_value_range(xml: &str) -> Option<(usize, usize)> {
             continue;
         }
 
-        // Forward to the `>` closing the opening tag, then to `</int>`.
-        let Some(gt_rel) = xml[name_idx..].find('>') else {
+        // Forward to the `>` closing the opening tag (quote-aware: a `>`
+        // inside a quoted attribute value must not close the tag).
+        let mut gt_idx: Option<usize> = None;
+        let mut in_sq = false;
+        let mut in_dq = false;
+        for idx in name_idx..bytes.len() {
+            match bytes[idx] {
+                b'\'' if !in_dq => in_sq = !in_sq,
+                b'"' if !in_sq => in_dq = !in_dq,
+                b'>' if !in_sq && !in_dq => {
+                    gt_idx = Some(idx);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let Some(gt_idx) = gt_idx else {
             continue;
         };
-        let gt_idx = name_idx + gt_rel;
         if gt_idx > open_start && bytes[gt_idx - 1] == b'/' {
             // Self-closing `<int .../>` carries no value text to replace.
             continue;
@@ -203,29 +217,36 @@ fn ensure_backup(original: &[u8]) -> Result<(), String> {
     if backup.exists() {
         return Ok(());
     }
-    // create_new: never clobber a backup that appeared in the meantime.
-    let mut file = match std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&backup)
-    {
-        Ok(f) => f,
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
-        Err(e) => {
-            return Err(map_io_error(
-                &format!("Gagal membuat backup {BACKUP_FILE}"),
-                &e,
-            ))
-        }
-    };
-    if let Err(e) = file.write_all(original) {
-        let _ = std::fs::remove_file(&backup);
+    // Write to a temp sibling + fsync first, then rename into place, so
+    // an interrupted backup can never leave a partial file behind that
+    // would later be mistaken for the valid permanent backup.
+    let tmp = crate::paths::roblox_dir().join("GlobalBasicSettings_13.xml.obsi-backup.tmp");
+    let write_res: Result<(), std::io::Error> = (|| {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&tmp)?;
+        file.write_all(original)?;
+        file.sync_all()?;
+        Ok(())
+    })();
+    if let Err(e) = write_res {
+        let _ = std::fs::remove_file(&tmp);
         return Err(map_io_error(
             &format!("Gagal menulis backup {BACKUP_FILE}"),
             &e,
         ));
     }
-    Ok(())
+    if backup.exists() {
+        let _ = std::fs::remove_file(&tmp);
+        return Ok(());
+    }
+    // On failure the tmp file is kept: it holds the only copy of the
+    // original bytes and can be recovered manually.
+    crate::commands::replace_file(&tmp, &backup).map_err(|e| {
+        map_io_error(&format!("Gagal membuat backup {BACKUP_FILE}"), &e)
+    })
 }
 
 /// Atomic replace: write `<file>.obsi-tmp` in the same folder, remove the
@@ -233,24 +254,27 @@ fn ensure_backup(original: &[u8]) -> Result<(), String> {
 /// on error paths.
 fn atomic_write(target: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = tmp_path();
-    if let Err(e) = std::fs::write(&tmp, bytes) {
-        let msg = map_io_error(&format!("Gagal menulis file sementara {TMP_FILE}"), &e);
-        let _ = std::fs::remove_file(&tmp);
-        return Err(msg);
-    }
-    if target.exists() {
-        if let Err(e) = std::fs::remove_file(target) {
-            let msg = map_io_error(&format!("Gagal mengganti {SETTINGS_FILE} lama"), &e);
+    {
+        let write_res: Result<(), std::io::Error> = (|| {
+            let mut file = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&tmp)?;
+            file.write_all(bytes)?;
+            file.sync_all()?;
+            Ok(())
+        })();
+        if let Err(e) = write_res {
+            let msg = map_io_error(&format!("Gagal menulis file sementara {TMP_FILE}"), &e);
             let _ = std::fs::remove_file(&tmp);
             return Err(msg);
         }
     }
-    if let Err(e) = std::fs::rename(&tmp, target) {
-        let msg = map_io_error(&format!("Gagal menyimpan {SETTINGS_FILE}"), &e);
-        let _ = std::fs::remove_file(&tmp);
-        return Err(msg);
-    }
-    Ok(())
+    // Replace without pre-deleting the destination; on failure the tmp
+    // file is deliberately kept (it holds the only copy of the new data).
+    crate::commands::replace_file(&tmp, target)
+        .map_err(|e| map_io_error(&format!("Gagal menyimpan {SETTINGS_FILE}"), &e))
 }
 
 // ---------------------------------------------------------------------------
@@ -278,25 +302,45 @@ pub fn status() -> FpsCapStatus {
     }
 }
 
+fn ensure_not_running() -> Result<(), String> {
+    if crate::session::roblox_running() {
+        return Err(
+            "Roblox sedang berjalan — tutup Roblox terlebih dahulu sebelum mengubah FramerateCap (perubahan saat berjalan akan ditimpa Roblox saat keluar)."
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
 pub fn set_cap(fps: u32) -> Result<FpsCapStatus, String> {
+    set_cap_inner(fps, true)
+}
+
+fn set_cap_inner(fps: u32, create_backup: bool) -> Result<FpsCapStatus, String> {
     if !ALLOWED_CAPS.contains(&fps) {
         return Err(format!(
             "Nilai FramerateCap {fps} tidak didukung. Nilai yang diterima: 60, 120, 144, 240."
         ));
     }
+    ensure_not_running()?;
     let original = read_settings_bytes()?;
     let (has_bom, text) = decode_xml(&original)?;
     // Validates the tag exists before anything is written (or backed up).
     let new_text = replace_fps(&text, fps)?;
-    ensure_backup(&original)?;
+    if create_backup {
+        ensure_backup(&original)?;
+    }
     atomic_write(&settings_path(), &encode_xml(has_bom, &new_text))?;
     Ok(status())
 }
 
 pub fn reset_cap() -> Result<FpsCapStatus, String> {
+    ensure_not_running()?;
     let backup = backup_path();
     if backup.exists() {
-        // Restore the permanent backup byte-for-byte.
+        // Restore the permanent backup byte-for-byte, but only after
+        // validating it is a non-empty, decodable settings file that
+        // actually contains a FramerateCap value.
         let bytes = std::fs::read(&backup).map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
                 "File backup GlobalBasicSettings_13.xml.obsi-backup tidak ditemukan.".to_string()
@@ -304,11 +348,26 @@ pub fn reset_cap() -> Result<FpsCapStatus, String> {
                 map_io_error("Gagal membaca backup GlobalBasicSettings_13.xml.obsi-backup", &e)
             }
         })?;
+        if bytes.is_empty() {
+            return Err(
+                "File backup Obsi Client kosong/rusak dan tidak dapat dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
+                    .to_string(),
+            );
+        }
+        let (_has_bom, backup_text) = decode_xml(&bytes)?;
+        if extract_fps(&backup_text).is_none() {
+            return Err(
+                "File backup Obsi Client tidak valid (tag FramerateCap tidak ditemukan) dan tidak akan dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
+                    .to_string(),
+            );
+        }
         atomic_write(&settings_path(), &bytes)?;
         return Ok(status());
     }
-    // No backup to restore: fall back to the default cap via the same path.
-    set_cap(60)
+    // No backup to restore: fall back to the default cap WITHOUT taking
+    // a backup of the current value (that would make a second Reset
+    // silently undo this one).
+    set_cap_inner(60, false)
 }
 
 // ---------------------------------------------------------------------------
