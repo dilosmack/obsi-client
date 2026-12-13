@@ -13,7 +13,7 @@
 //! - Shadow intensity lowered to 30 (not 0) with post-FX left enabled:
 //!   a cheaper shadow pass without flattening the scene to black.
 //!   (Only Ultra Low Spec disables post-FX and zeroes shadows.)
-//! - Local light updates throttled moderately (8/6) with zero
+//! - Local light updates throttled moderately (4/2) with zero
 //!   fade-in time: point lights re-evaluate far less often than
 //!   stock, but still light the scene.
 //! - Texture compositing jobs off (other players' avatar textures are
@@ -31,8 +31,8 @@ pub fn flags() -> Vec<(&'static str, &'static str)> {
     vec![
         ("FFlagDebugSkyGray", "True"),
         ("FIntRenderShadowIntensity", "30"),
-        ("FIntRenderLocalLightUpdatesMax", "8"),
-        ("FIntRenderLocalLightUpdatesMin", "6"),
+        ("FIntRenderLocalLightUpdatesMax", "4"),
+        ("FIntRenderLocalLightUpdatesMin", "2"),
         ("FIntRenderLocalLightFadeInMs", "0"),
         ("FIntTerrainArraySliceSize", "4"),
         ("DFIntTextureCompositorActiveJobs", "0"),

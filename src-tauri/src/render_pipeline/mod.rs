@@ -98,11 +98,11 @@ mod tests {
         );
         assert_eq!(
             flags.get("FIntRenderLocalLightUpdatesMax"),
-            Some(&Value::String("8".to_string()))
+            Some(&Value::String("4".to_string()))
         );
         assert_eq!(
             flags.get("FIntRenderLocalLightUpdatesMin"),
-            Some(&Value::String("6".to_string()))
+            Some(&Value::String("2".to_string()))
         );
     }
 

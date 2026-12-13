@@ -243,17 +243,26 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "922");
             ins(&mut raw, "DFIntTextureQualityOverride", "2");
             ins(&mut raw, "FIntDebugForceMSAASamples", "2");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "250");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "500");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "750");
-            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "1000");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "150");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL12", "300");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL23", "500");
+            ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistanceL34", "750");
             ins(&mut raw, "FIntFRMMinGrassDistance", "0");
-            ins(&mut raw, "FIntFRMMaxGrassDistance", "100");
+            ins(&mut raw, "FIntFRMMaxGrassDistance", "50");
             ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
+            ins(&mut raw, "FIntRenderGrassDetailStrands", "0");
             ins(&mut raw, "FFlagDebugSkyGray", "True");
             ins(&mut raw, "FIntRenderShadowIntensity", "30");
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
+            ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "6");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "2");
+            ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
+            ins(&mut raw, "FIntTerrainArraySliceSize", "4");
+            ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
+            ins(&mut raw, "FIntDebugTextureManagerSkipMips", "2");
+            ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
         PerfProfile::Competitive => {
@@ -274,12 +283,13 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FIntRenderShadowIntensity", "30");
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
-            ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "8");
-            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "6");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "4");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "2");
             ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
             ins(&mut raw, "FIntTerrainArraySliceSize", "4");
             ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
             ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
+            ins(&mut raw, "FIntDebugTextureManagerSkipMips", "2");
             ins(&mut raw, "FFlagMovePrerender", "True");
             ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
             ins(&mut raw, "FFlagRenderDebugCheckThreading2", "True");
@@ -488,6 +498,14 @@ mod tests {
             .iter()
             .any(|k| k == "FIntDebugForceMSAASamples"));
         assert_eq!(result.dropped.len(), 2);
+    }
+
+    #[test]
+    fn balanced_preset_has_no_dropped() {
+        let preset = preset_flags(PerfProfile::Balanced);
+        let result = validate(&preset);
+        assert!(result.dropped.is_empty(), "dropped: {:?}", result.dropped);
+        assert_eq!(result.flags.len(), preset.len());
     }
 
     #[test]
