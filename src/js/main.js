@@ -406,7 +406,7 @@ function scrollGameDetailIntoView() {
   el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 function renderGames() {
-  const q = ($('gameSearch').value || '').toLowerCase();
+  const q = ($('gameSearch').value || '').trim().toLowerCase();
   const list = state.games.filter((g) => g.name.toLowerCase().includes(q) || String(g.placeId || '').includes(q));
   $('gamesEmpty').classList.toggle('hidden', list.length > 0);
   $('gamesGrid').innerHTML = list.map((g) => {
@@ -435,7 +435,7 @@ function renderGames() {
       </div>
     </article>`;
   }).join('');
-  renderDetail();
+  renderDetail(list);
   $('gameDetail').classList.toggle('hidden', list.length === 0);
   list.forEach(hydrateArt);
 }
@@ -471,9 +471,9 @@ async function hydrateArt(g) {
   }
 }
 
-function renderDetail() {
+function renderDetail(list = state.games) {
   const box = $('gameDetail');
-  const g = state.games.find((x) => x.id === state.detailGameId) || activeGame();
+  const g = list.find((x) => x.id === state.detailGameId) || list[0];
   if (!g) { box.innerHTML = '<p class="dim">Pilih game untuk mengatur profil & region.</p>'; return; }
   state.detailGameId = g.id;
   box.innerHTML = `
