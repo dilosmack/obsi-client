@@ -6,6 +6,7 @@ mod models;
 mod paths;
 mod power;
 mod render_pipeline;
+mod roblox_api;
 mod session;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -46,6 +47,7 @@ pub fn run() {
             commands::delete_custom_font,
             commands::open_path,
             commands::get_app_info,
+            roblox_api::get_game_info,
             fps_cap::get_fps_cap,
             fps_cap::set_fps_cap,
             fps_cap::reset_fps_cap,

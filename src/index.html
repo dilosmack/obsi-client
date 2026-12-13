@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="css/styles.css" />
 <style id="dynamicFont"></style>
 </head>
-<body>
+<body class="boot">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="obsi-grad" x1="0" y1="0" x2="1" y2="1">
@@ -47,8 +47,6 @@
 <div class="app">
   <header class="titlebar" data-tauri-drag-region>
     <div class="tb-left">
-      <img class="tb-logo" src="assets/logo.png" alt="Obsi Client">
-      <span class="tb-name"><span class="grad-text">Obsi</span> <span class="tb-client">Client</span></span>
       <span class="tb-version" id="tbVersion">v0.11.2</span>
     </div>
     <div class="tb-controls">
@@ -77,9 +75,9 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div class="backend-chip" id="backendChip"><span class="dot dot-warn"></span><span id="backendChipText">Memuat…</span></div>
-        <div class="foot-line" id="footStrap">Roblox: —</div>
-        <div class="foot-line faint">Obsi Client 0.11.2 · Tauri 2 + Rust</div>
+        <div class="backend-chip" id="backendChip"><span class="dot dot-warn"></span><span id="backendChipText" class="truncate">Memuat…</span></div>
+        <div class="foot-line" id="footStrap" title="Status Roblox">Roblox: —</div>
+        <div class="foot-line faint">Tauri 2 + Rust</div>
       </div>
     </aside>
 
@@ -128,8 +126,8 @@
       <!-- ===================== REGION ===================== -->
       <section class="page" id="page-region" aria-label="Region">
         <div class="page-head row-head">
-          <div><h1>Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi — angka ping adalah estimasi.</p></div>
-          <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Tes Semua Ping</span></button>
+          <div><h1>Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
+          <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Perbarui Estimasi</span></button>
         </div>
         <div class="glass-panel region-context">
           <label for="regionGameSearch">Region untuk game</label>
@@ -181,12 +179,6 @@
           </div>
           <div class="faint small" id="fontStatus">Font bawaan aktif.</div>
           <div class="font-preview" id="fontPreview">Obsi Client — Roblox Launcher 0123456789</div>
-        </div>
-
-        <div class="glass-panel settings-panel">
-          <h3>Tema Aksen</h3>
-          <div class="theme-row"><span class="theme-swatch"></span><span>GlassMorphism · dark purple gradient ke hitam</span><span class="chip">Terkunci</span></div>
-          <p class="note">Tema aksen dikunci dark purple untuk konsistensi visual.</p>
         </div>
 
         <div class="glass-panel settings-panel">
@@ -242,7 +234,7 @@
           <div>
             <h3>Obsi Client <span class="faint" id="aboutVersion">0.11.2</span></h3>
             <p class="dim">Launcher Roblox Optimized menggunakan Pemrograman Rust.</p>
-            <p class="dim">Obsi Client Membantu Laptop/PC dengan Spesifikasi Low-End (kentang)<br>dibuat oleh dil</p>
+            <p class="dim">Obsi Client membantu laptop/PC dengan spesifikasi low-end (kentang), dibuat oleh dil.</p>
             <p class="note">Obsi Client adalah proyek independen dan tidak terafiliasi dengan Roblox Corporation.</p>
             <button class="btn-danger" id="btnResetAll"><svg><use href="#i-trash"/></svg><span>Reset Semua Pengaturan</span></button>
           </div>

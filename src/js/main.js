@@ -206,6 +206,10 @@ async function mockBackend(cmd, args = {}) {
       await delay(900);
       return { ok: true, method: 'Preview', message: 'Mode preview: peluncuran disimulasikan (backend Rust tidak terhubung).', pid: null };
     case 'get_profile_flags': return PROFILE_FLAGS[normalizeProfileId(args.profile)] || {};
+    case 'get_game_info': {
+      const mg = (store.games || []).find((x) => x.placeId === args.placeId);
+      return { placeId: args.placeId, name: mg?.name ?? null, playing: null, visits: null, iconDataUrl: null, bannerDataUrl: null };
+    }
     case 'save_custom_font':
       await delay(300);
       return { fontFamily: 'ObsiClientFont', fileName: args.fileName.replace(/[^\w.-]/g, '_'), ext: args.ext };
@@ -390,27 +394,68 @@ function scrollGameDetailIntoView() {
 }
 function renderGames() {
   const q = ($('gameSearch').value || '').toLowerCase();
-  const list = state.games.filter((g) => g.name.toLowerCase().includes(q));
+  const list = state.games.filter((g) => g.name.toLowerCase().includes(q) || String(g.placeId || '').includes(q));
   $('gamesEmpty').classList.toggle('hidden', list.length > 0);
-  $('gamesGrid').innerHTML = list.map((g) => `
+  $('gamesGrid').innerHTML = list.map((g) => {
+    const initial = esc(g.name.trim().charAt(0).toUpperCase() || '?');
+    return `
     <article class="game-card ${g.id === state.detailGameId ? 'selected' : ''} ${g.id === state.selectedGameId ? 'active-game' : ''}" data-card="${esc(g.id)}" tabindex="0">
-      <div class="game-avatar">${esc(g.name.trim().charAt(0).toUpperCase() || '?')}</div>
-      <h3>${esc(g.name)}</h3>
-      <div class="game-place">${g.placeId ? `PlaceId ${esc(g.placeId)}` : 'Tanpa PlaceId'}</div>
-      <div class="game-meta">
-        <span class="chip">${esc(profileOf(g.profile).label)}</span>
-        <span class="chip chip-dim">${esc(regionOf(g.regionId).code)}</span>
-        ${g.isPreset ? '<span class="chip chip-dim">Preset</span>' : ''}
+      <div class="game-banner">
+        <div class="game-banner-fallback">${initial}</div>
+        <div class="game-logo"><span>${initial}</span></div>
       </div>
-      <div class="game-actions">
-        <button class="btn-icon" data-act="play" data-id="${esc(g.id)}" aria-label="Mainkan ${esc(g.name)}" title="Play"><svg><use href="#i-play"/></svg></button>
-        <button class="btn-icon" data-act="detail" data-id="${esc(g.id)}" aria-label="Detail ${esc(g.name)}" title="Profil & region"><svg><use href="#i-gear"/></svg></button>
-        ${g.isPreset ? '' : `<button class="btn-icon" data-act="edit" data-id="${esc(g.id)}" aria-label="Ubah ${esc(g.name)}" title="Ubah"><svg><use href="#i-zap"/></svg></button>
-        <button class="btn-icon danger" data-act="delete" data-id="${esc(g.id)}" aria-label="Hapus ${esc(g.name)}" title="Hapus"><svg><use href="#i-trash"/></svg></button>`}
+      <div class="game-body">
+        <h3>${esc(g.name)}</h3>
+        <div class="game-place">${g.placeId ? `PlaceId ${esc(g.placeId)}` : 'Tanpa PlaceId'}</div>
+        <div class="game-stats" data-stats="${esc(g.id)}"></div>
+        <div class="game-meta">
+          <span>${esc(profileOf(g.profile).label)}</span><span class="sep">·</span>
+          <span>${esc(regionOf(g.regionId).code)}</span>
+          ${g.isPreset ? '<span class="sep">·</span><span>Preset</span>' : ''}
+        </div>
+        <div class="game-actions">
+          <button class="btn-icon" data-act="play" data-id="${esc(g.id)}" aria-label="Mainkan ${esc(g.name)}" title="Play"><svg><use href="#i-play"/></svg></button>
+          <button class="btn-icon" data-act="detail" data-id="${esc(g.id)}" aria-label="Detail ${esc(g.name)}" title="Profil & region"><svg><use href="#i-gear"/></svg></button>
+          ${g.isPreset ? '' : `<button class="btn-icon" data-act="edit" data-id="${esc(g.id)}" aria-label="Ubah ${esc(g.name)}" title="Ubah"><svg><use href="#i-zap"/></svg></button>
+          <button class="btn-icon danger" data-act="delete" data-id="${esc(g.id)}" aria-label="Hapus ${esc(g.name)}" title="Hapus"><svg><use href="#i-trash"/></svg></button>`}
+        </div>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
   renderDetail();
   $('gameDetail').classList.toggle('hidden', list.length === 0);
+  list.forEach(hydrateArt);
+}
+
+const artCache = new Map();
+function fmtCount(n) {
+  if (n == null) return '';
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.', ',') + ' rb';
+  return String(n);
+}
+async function hydrateArt(g) {
+  if (!g.placeId) return;
+  let info = artCache.get(g.placeId);
+  if (info === undefined) {
+    try { info = await invoke('get_game_info', { placeId: g.placeId }); }
+    catch { info = null; }
+    artCache.set(g.placeId, info);
+  }
+  if (!info) return;
+  const card = document.querySelector(`[data-card="${CSS.escape(g.id)}"]`);
+  if (!card) return;
+  const banner = card.querySelector('.game-banner');
+  if (info.bannerDataUrl && banner && !banner.querySelector('.game-banner-img')) {
+    banner.insertAdjacentHTML('afterbegin', `<img class="game-banner-img" alt="" src="${info.bannerDataUrl}">`);
+    banner.querySelector('.game-banner-fallback')?.remove();
+  }
+  const logo = card.querySelector('.game-logo');
+  if (info.iconDataUrl && logo && !logo.querySelector('img')) logo.innerHTML = `<img alt="" src="${info.iconDataUrl}">`;
+  const stats = card.querySelector('.game-stats');
+  if (stats && info.playing != null) {
+    stats.innerHTML = `<span class="game-stat"><i class="dot-live"></i><b>${fmtCount(info.playing)}</b> bermain</span>`;
+  }
 }
 
 function renderDetail() {
@@ -431,7 +476,7 @@ function renderDetail() {
     <div class="detail-row">
       <label for="detailRegion">Region</label>
       <select class="select" id="detailRegion">
-        ${regionOfList().map((r) => `<option value="${esc(r.id)}" ${g.regionId === r.id ? 'selected' : ''}>${esc(r.code)} — ${esc(r.name)} (${r.pingMs} ms)</option>`).join('')}
+        ${regionOfList().map((r) => `<option value="${esc(r.id)}" ${g.regionId === r.id ? 'selected' : ''}>${esc(r.code)} · ${esc(r.name)}</option>`).join('')}
       </select>
     </div>
     <p class="note">${g.placeId ? 'Profil & region tersimpan per game dan dipakai saat Play.' : 'Game nama saja (tanpa PlaceId): Play akan membuka halaman utama Roblox. Profil & region tetap tersimpan untuk game ini.'}</p>
@@ -514,13 +559,11 @@ function renderRegions() {
   const game = state.games.find((g) => g.id === gid);
   const activeRegion = game ? game.regionId : state.settings.defaultRegionId;
   $('regionList').innerHTML = regionOfList().map((r) => {
-    const [badge, cls] = pingBadge(r.pingMs);
     const active = r.id === activeRegion;
-    return `<button class="region-row ${active ? 'active' : ''}" data-region="${esc(r.id)}">
+    return `<button class="region-row ${active ? 'active' : ''}" data-region="${esc(r.id)}" ${active ? 'aria-current="true"' : ''}>
       <span class="region-code">${esc(r.code)}</span>
-      <span><span class="region-name">${esc(r.name)}</span><br><span class="region-upd">${esc(fmtUpdated(r.updatedAt))}</span></span>
-      ${active ? '<span class="chip">Aktif</span>' : ''}
-      <span class="region-ping"><b>${r.pingMs} ms</b><br><span class="${cls} chip" style="margin-top:3px">${badge}</span></span>
+      <span class="region-name">${esc(r.name)}</span>
+      <span class="region-ping">≈ ${r.pingMs} ms</span>
     </button>`;
   }).join('') || '<div class="loading-row">Memuat region…</div>';
 }
@@ -942,6 +985,7 @@ function bindEvents() {
 
 /* ---------------- init ---------------- */
 (async function init() {
+  setTimeout(() => document.body.classList.remove('boot'), 900);
   fillSettingSelects();
   bindEvents();
   if (hasTauri) {
