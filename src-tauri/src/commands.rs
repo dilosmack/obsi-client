@@ -126,7 +126,7 @@ fn save_config_inner(cfg: &Config, force: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_place_id(raw: &str) -> Result<String, String> {
+pub(crate) fn validate_place_id(raw: &str) -> Result<String, String> {
     let s = raw.trim();
     if s.is_empty() || !s.chars().all(|c| c.is_ascii_digit()) {
         return Err("PlaceId harus berupa angka saja.".to_string());
@@ -1175,7 +1175,7 @@ pub fn clean_cache(ids: Vec<String>) -> Result<CleanResult, String> {
 
 const B64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-fn b64_encode(data: &[u8]) -> String {
+pub(crate) fn b64_encode(data: &[u8]) -> String {
     let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
     for chunk in data.chunks(3) {
         let b0 = chunk[0] as u32;

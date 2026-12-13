@@ -10,8 +10,9 @@
 //!   or pausing the voxelizer (`DFFlagDebugPauseVoxelizer`) made
 //!   indoor scenes nearly black in user testing (2026-12-13), because
 //!   the game was authored for the default technology's ambient.
-//! - Shadow intensity lowered to 30 (not 0) + post-FX disabled: a much
-//!   cheaper shadow pass without flattening the scene to black.
+//! - Shadow intensity lowered to 30 (not 0) with post-FX left enabled:
+//!   a cheaper shadow pass without flattening the scene to black.
+//!   (Only Ultra Low Spec disables post-FX and zeroes shadows.)
 //! - Local light updates throttled moderately (8/6) with zero
 //!   fade-in time: point lights re-evaluate far less often than
 //!   stock, but still light the scene.

@@ -13,9 +13,10 @@
 //! - [`lod`]      — adaptive detail: quality level, dynamic render
 //!   resolution cap, CSG/grass LOD distances, texture/MSAA minimums.
 //! - [`lighting`] — the "baked lighting" analogue available to a
-//!   launcher: pause the voxelizer, kill post-FX and shadow intensity,
-//!   force the cheapest lighting technology, throttle local-light
-//!   updates.
+//!   launcher: lowered shadow intensity (30, readable) and throttled
+//!   local-light updates, while leaving the engine's lighting
+//!   technology, voxelizer and post-FX untouched (pausing/crushing
+//!   those made scenes nearly black in user testing).
 //! - [`lifecycle`] — launcher-side GPU release: while a game session
 //!   runs, the frontend is told to drop its own GPU-heavy effects
 //!   (backdrop blur, animations) so the iGPU belongs to Roblox.

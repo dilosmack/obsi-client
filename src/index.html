@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="css/styles.css" />
 <style id="dynamicFont"></style>
 </head>
-<body>
+<body class="boot">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="obsi-grad" x1="0" y1="0" x2="1" y2="1">
@@ -39,16 +39,11 @@
   </defs>
 </svg>
 
-<div class="bg" aria-hidden="true">
-  <div class="blob b1"></div><div class="blob b2"></div>
-  <div class="bg-grid"></div><div class="bg-vignette"></div>
-</div>
+<div class="bg" aria-hidden="true"></div>
 
 <div class="app">
   <header class="titlebar" data-tauri-drag-region>
     <div class="tb-left">
-      <img class="tb-logo" src="assets/logo.png" alt="Obsi Client">
-      <span class="tb-name"><span class="grad-text">Obsi</span> <span class="tb-client">Client</span></span>
       <span class="tb-version" id="tbVersion">v0.11.5</span>
     </div>
     <div class="tb-controls">
@@ -77,9 +72,9 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div class="backend-chip" id="backendChip"><span class="dot dot-warn"></span><span id="backendChipText">Memuat…</span></div>
-        <div class="foot-line" id="footStrap">Roblox: —</div>
-        <div class="foot-line faint">Obsi Client 0.11.5 · Tauri 2 + Rust</div>
+        <div class="backend-chip" id="backendChip"><span class="dot dot-warn"></span><span id="backendChipText" class="truncate">Memuat…</span></div>
+        <div class="foot-line" id="footStrap" title="Status Roblox">Roblox: —</div>
+        <div class="foot-line faint">Tauri 2 + Rust</div>
       </div>
     </aside>
 
@@ -128,8 +123,8 @@
       <!-- ===================== REGION ===================== -->
       <section class="page" id="page-region" aria-label="Region">
         <div class="page-head row-head">
-          <div><h1>Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi — angka ping adalah estimasi.</p></div>
-          <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Tes Semua Ping</span></button>
+          <div><h1>Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
+          <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Perbarui Estimasi</span></button>
         </div>
         <div class="glass-panel region-context">
           <label for="regionGameSearch">Region untuk game</label>
@@ -181,12 +176,6 @@
           </div>
           <div class="faint small" id="fontStatus">Font bawaan aktif.</div>
           <div class="font-preview" id="fontPreview">Obsi Client — Roblox Launcher 0123456789</div>
-        </div>
-
-        <div class="glass-panel settings-panel">
-          <h3>Tema Aksen</h3>
-          <div class="theme-row"><span class="theme-swatch"></span><span>GlassMorphism · dark purple gradient ke hitam</span><span class="chip">Terkunci</span></div>
-          <p class="note">Tema aksen dikunci dark purple untuk konsistensi visual.</p>
         </div>
 
         <div class="glass-panel settings-panel">
@@ -244,7 +233,7 @@
           <div>
             <h3>Obsi Client <span class="faint" id="aboutVersion">0.11.5</span></h3>
             <p class="dim">Launcher Roblox Optimized menggunakan Pemrograman Rust.</p>
-            <p class="dim">Obsi Client Membantu Laptop/PC dengan Spesifikasi Low-End (kentang)<br>dibuat oleh dil</p>
+            <p class="dim">Obsi Client membantu laptop/PC dengan spesifikasi low-end (kentang), dibuat oleh dil.</p>
             <p class="note">Obsi Client adalah proyek independen dan tidak terafiliasi dengan Roblox Corporation.</p>
             <button class="btn-danger" id="btnResetAll"><svg><use href="#i-trash"/></svg><span>Reset Semua Pengaturan</span></button>
           </div>
@@ -255,7 +244,7 @@
 </div>
 
 <!-- Modal konfirmasi generik -->
-<div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+<div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
   <div class="modal glass-panel">
     <button class="btn-icon modal-x" id="modalClose" aria-label="Tutup"><svg><use href="#i-x"/></svg></button>
     <h3 id="modalTitle">Konfirmasi</h3>
@@ -268,11 +257,12 @@
 </div>
 
 <!-- Modal tambah/edit game -->
-<div class="modal-backdrop hidden" id="gameModalBackdrop" role="dialog" aria-modal="true">
+<div class="modal-backdrop hidden" id="gameModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
   <div class="modal glass-panel">
     <button class="btn-icon modal-x" id="gameModalClose" aria-label="Tutup"><svg><use href="#i-x"/></svg></button>
     <h3 id="gameModalTitle">Tambah Game</h3>
     <div class="form-field"><label for="gameNameInput">Nama game</label><input class="input" id="gameNameInput" maxlength="60" placeholder="cth. Blox Fruits" /></div>
+    <div class="form-field"><label for="gamePlaceInput">PlaceId (opsional)</label><input class="input" id="gamePlaceInput" inputmode="numeric" placeholder="cth. 2753915549" /></div>
     <p class="note" id="gameModalError"></p>
     <div class="modal-actions">
       <button class="btn-ghost" id="gameModalCancel">Batal</button>

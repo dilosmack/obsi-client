@@ -8,6 +8,7 @@ mod models;
 mod paths;
 mod power;
 mod render_pipeline;
+mod roblox_api;
 mod session;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -50,6 +51,7 @@ pub fn run() {
             commands::get_app_info,
             gpu_detect::get_gpu_info,
             game_media::get_game_media,
+            roblox_api::get_game_info,
             fps_cap::get_fps_cap,
             fps_cap::set_fps_cap,
             fps_cap::reset_fps_cap,
