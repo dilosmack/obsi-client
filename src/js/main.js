@@ -126,7 +126,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.2' };
+    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.3' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -234,7 +234,7 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'Obsi Client', version: '0.11.2' },
+  appInfo: { name: 'Obsi Client', version: '0.11.3' },
 };
 
 const profileOf = (id) => PROFILES.find((p) => p.id === id) || PROFILES[0];
