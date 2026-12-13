@@ -287,15 +287,17 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
         PerfProfile::UltraLowSpec => {
-            // Renderer selection per OS: on Windows no Prefer* flag is
-            // forced (engine default DirectX applies; any stale
-            // Vulkan/OpenGL preference is cleared by the owned-key
-            // removal in apply_fastflags_to). On Linux prefer OpenGL.
+            // Renderer selection per OS: on Windows force D3D11 for a
+            // consistent render path on legacy iGPUs; on Linux prefer
+            // OpenGL. An explicit user override still wins via
+            // apply_graphics_api.
             #[cfg(target_os = "linux")]
             ins(&mut raw, "FFlagDebugGraphicsPreferOpenGL", "True");
+            #[cfg(not(target_os = "linux"))]
+            ins(&mut raw, "FFlagDebugGraphicsPreferD3D11", "True");
             ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "1");
             ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "1");
-            ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "102");
+            ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "230");
             ins(&mut raw, "DFIntTextureQualityOverride", "0");
             ins(&mut raw, "FIntDebugForceMSAASamples", "1");
             ins(&mut raw, "DFIntCSGLevelOfDetailSwitchingDistance", "0");
@@ -312,7 +314,7 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
             ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "1");
-            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "1");
+            ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "0");
             ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
             ins(&mut raw, "FIntTerrainArraySliceSize", "4");
             ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
@@ -323,6 +325,7 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
             ins(&mut raw, "FFlagRenderDebugCheckThreading2", "True");
             ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
+            ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
     }
 
@@ -421,11 +424,15 @@ mod tests {
             ultra.get("FFlagDisablePostFx"),
             Some(&Value::String("True".to_string()))
         );
-        // Windows rule: UltraLow never forces Vulkan/OpenGL preferences
-        // (and no longer forces D3D11 either — engine default applies).
+        // Windows rule (tests target Windows; the Linux cfg branch in
+        // the UltraLowSpec preset forces PreferOpenGL instead):
+        // UltraLow forces D3D11 and never Vulkan/OpenGL.
+        assert_eq!(
+            ultra.get("FFlagDebugGraphicsPreferD3D11"),
+            Some(&Value::String("True".to_string()))
+        );
         assert!(!ultra.contains_key("FFlagDebugGraphicsPreferVulkan"));
         assert!(!ultra.contains_key("FFlagDebugGraphicsPreferOpenGL"));
-        assert!(!ultra.contains_key("FFlagDebugGraphicsPreferD3D11"));
     }
 
     #[test]
@@ -486,6 +493,14 @@ mod tests {
     #[test]
     fn competitive_preset_has_no_dropped() {
         let preset = preset_flags(PerfProfile::Competitive);
+        let result = validate(&preset);
+        assert!(result.dropped.is_empty(), "dropped: {:?}", result.dropped);
+        assert_eq!(result.flags.len(), preset.len());
+    }
+
+    #[test]
+    fn ultra_preset_has_no_dropped() {
+        let preset = preset_flags(PerfProfile::UltraLowSpec);
         let result = validate(&preset);
         assert!(result.dropped.is_empty(), "dropped: {:?}", result.dropped);
         assert_eq!(result.flags.len(), preset.len());

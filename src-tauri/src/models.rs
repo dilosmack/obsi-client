@@ -216,7 +216,6 @@ pub fn default_games() -> Vec<Game> {
         mk("preset-pet-sim-99", "Pet Simulator 99", "8737899170", UltraLowSpec, "sg"),
         mk("preset-blade-ball", "Blade Ball", "13772394625", Competitive, "jp"),
         mk("preset-murder-mystery-2", "Murder Mystery 2", "142823291", Balanced, "sg"),
-        mk("preset-bloxburg", "Welcome to Bloxburg", "1856551497", Balanced, "sg"),
     ]
 }
 

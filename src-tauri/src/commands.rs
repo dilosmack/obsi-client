@@ -61,6 +61,25 @@ fn load_config() -> Config {
                     _ => {}
                 }
             }
+            // Remove the permanently dropped preset from saved configs:
+            // by id, or by PlaceId on preset entries only, so a custom
+            // game reusing that PlaceId is kept.
+            cfg.games.retain(|g| {
+                g.id != "preset-bloxburg"
+                    && !(g.is_preset && g.place_id == "1856551497")
+            });
+            let selected_missing = cfg
+                .selected_game_id
+                .as_deref()
+                .map_or(false, |sel| !cfg.games.iter().any(|g| g.id == sel));
+            if selected_missing {
+                cfg.selected_game_id = cfg
+                    .games
+                    .iter()
+                    .find(|g| g.id == "preset-blox-fruits")
+                    .or_else(|| cfg.games.first())
+                    .map(|g| g.id.clone());
+            }
             cfg
         }
         Err(_) => {

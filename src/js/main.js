@@ -10,13 +10,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const PROFILES = [
   { id: 'balanced', label: 'Balanced', desc: 'Seimbang — tekstur & MSAA menengah, resolusi render 720p.' },
   { id: 'competitive', label: 'Competitive', desc: 'Fokus FPS stabil — tekstur rendah, resolusi 480p, grass & LOD dipangkas.' },
-  { id: 'ultra-low', label: 'Ultra Low Spec', desc: 'PC kentang — resolusi 240p, tekstur & efek terendah.' },
+  { id: 'ultra-low', label: 'Ultra Low Spec', desc: 'PC kentang — resolusi 360p, tekstur & efek terendah.' },
   { id: 'legacy-igpu', label: 'Legacy Spec', desc: 'Intel HD 4000 — render 240p, semua efek dimatikan.' },
 ];
 const PROFILE_FLAGS = {
   'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "250", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "750", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "1000", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "100", "FIntGrassMovementReducedMotionFactor": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
   'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'ultra-low': { "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "1", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'ultra-low': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "230", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "0", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
   'legacy-igpu': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
 };
 /* Legacy profile ids (mock only; Tauri backend normalizes via serde aliases). */
@@ -60,7 +60,6 @@ const PRESET_GAMES = [
   { id: 'preset-pet-sim-99', name: 'Pet Simulator 99', placeId: '8737899170', profile: 'ultra-low', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-blade-ball', name: 'Blade Ball', placeId: '13772394625', profile: 'competitive', regionId: 'jp', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-murder-mystery-2', name: 'Murder Mystery 2', placeId: '142823291', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
-  { id: 'preset-bloxburg', name: 'Welcome to Bloxburg', placeId: '1856551497', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
 ];
 const DEFAULT_SETTINGS = {
   fontMode: 'builtin', builtinFont: 'inter', customFontFamily: null, customFontFile: null,
@@ -306,6 +305,37 @@ function openConfirm(title, text, confirmLabel, cb, danger = false) {
 function closeConfirm() { $('modalBackdrop').classList.add('hidden'); confirmCb = null; releaseFocus(); }
 
 /* ---------------- router ---------------- */
+function animateHeadingText(scopeEl) {
+  if (!scopeEl || document.body.classList.contains('gpu-paused')) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const headings = [];
+  if (/^(H1|H2)$/.test(scopeEl.tagName || '') && scopeEl.classList?.contains('text-anim')) headings.push(scopeEl);
+  scopeEl.querySelectorAll?.('h1.text-anim, h2.text-anim').forEach((h) => headings.push(h));
+  headings.forEach((heading) => {
+    if (heading.dataset.taDone) return;
+    if (heading.querySelector('.ta-word')) {
+      if (!heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', heading.textContent.trim().replace(/\s+/g, ' '));
+      heading.dataset.taDone = '1';
+      return;
+    }
+    const originalText = heading.textContent.trim().replace(/\s+/g, ' ');
+    if (!originalText) return;
+    const words = originalText.split(' ');
+    heading.setAttribute('aria-label', originalText);
+    heading.textContent = '';
+    words.forEach((word, i) => {
+      const span = document.createElement('span');
+      span.className = 'ta-word';
+      span.style.setProperty('--i', String(i));
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = word;
+      heading.appendChild(span);
+      if (i < words.length - 1) heading.appendChild(document.createTextNode(' '));
+    });
+    heading.dataset.taDone = '1';
+  });
+}
+
 function showPage(page) {
   document.querySelectorAll('.nav-btn').forEach((b) => {
     const on = b.dataset.page === page;
@@ -318,6 +348,7 @@ function showPage(page) {
   if (page === 'region') renderRegions();
   if (page === 'games') renderGames();
   if (page === 'settings') { renderInstallInfo(); refreshPowerStatus(); loadGpuInfo(); }
+  animateHeadingText(document.getElementById(`page-${page}`));
 }
 
 /* ---------------- home ---------------- */

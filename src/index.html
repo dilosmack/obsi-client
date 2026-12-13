@@ -83,7 +83,7 @@
       <!-- ===================== HOME ===================== -->
       <section class="page active" id="page-home" aria-label="Beranda">
         <div class="page-head">
-          <h1>Beranda</h1>
+          <h1 class="text-anim">Beranda</h1>
           <p>Launch Roblox dengan profil performa dan region.</p>
         </div>
 
@@ -97,7 +97,7 @@
         </button>
 
         <div class="section-title">Aksi Cepat</div>
-        <div class="quick-grid quick-list">
+        <div class="quick-grid quick-list stagger">
           <button class="quick-card" id="quickPlay"><span class="quick-icon"><svg><use href="#i-play"/></svg></span><span class="quick-text"><span>Play Cepat</span><small>Game aktif terakhir</small></span></button>
           <button class="quick-card" id="quickClean"><span class="quick-icon"><svg><use href="#i-broom"/></svg></span><span class="quick-text"><span>Bersihkan Cache</span><small>Pindai &amp; hapus cache aman</small></span></button>
           <button class="quick-card" id="quickAdd"><span class="quick-icon"><svg><use href="#i-plus"/></svg></span><span class="quick-text"><span>Tambah Game</span><small>Custom PlaceId</small></span></button>
@@ -108,7 +108,7 @@
       <!-- ===================== GAMES ===================== -->
       <section class="page" id="page-games" aria-label="Game dan profil">
         <div class="page-head row-head">
-          <div><h1>Game &amp; Profil</h1><p>Profil performa dan region tersimpan terpisah untuk tiap game.</p></div>
+          <div><h1 class="text-anim">Game &amp; Profil</h1><p>Profil performa dan region tersimpan terpisah untuk tiap game.</p></div>
           <button class="btn-primary" id="btnAddGame"><svg><use href="#i-plus"/></svg><span>Tambah Game</span></button>
         </div>
         <input class="input search-input" id="gameSearch" type="search" placeholder="Cari game…" aria-label="Cari game" />
@@ -123,7 +123,7 @@
       <!-- ===================== REGION ===================== -->
       <section class="page" id="page-region" aria-label="Region">
         <div class="page-head row-head">
-          <div><h1>Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
+          <div><h1 class="text-anim">Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
           <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Perbarui Estimasi</span></button>
         </div>
         <div class="glass-panel region-context">
@@ -131,13 +131,13 @@
           <input class="input region-search" id="regionGameSearch" type="search" placeholder="Cari game apa saja… (ketik nama game)" aria-label="Cari game untuk region">
           <div class="region-results" id="regionGameResults"></div>
         </div>
-        <div class="glass-panel region-list-wrap"><div id="regionList"></div></div>
+        <div class="glass-panel region-list-wrap"><div id="regionList" class="stagger"></div></div>
         <p class="note">Estimasi ping lokasi server, hasil dapat berbeda dari ping di dalam game. Pilihan region tersimpan sebagai preferensi Obsi Client per game.</p>
       </section>
 
       <!-- ===================== CLEANER ===================== -->
       <section class="page" id="page-cleaner" aria-label="Pembersih cache">
-        <div class="page-head"><h1>Pembersih Cache</h1><p>Pratinjau dulu, baru dibersihkan. Folder game dan config penting tidak disentuh.</p></div>
+        <div class="page-head"><h1 class="text-anim">Pembersih Cache</h1><p>Pratinjau dulu, baru dibersihkan. Folder game dan config penting tidak disentuh.</p></div>
         <div class="glass-panel clean-summary">
           <div class="clean-totals">
             <div><span class="clean-num" id="cleanSelectedSize">0 MB</span><span class="clean-lbl">Terpilih dibersihkan</span></div>
@@ -159,9 +159,9 @@
 
       <!-- ===================== SETTINGS ===================== -->
       <section class="page" id="page-settings" aria-label="Setting 4play">
-        <div class="page-head"><h1>Setting 4play</h1><p>Font, preferensi launcher, dan info instalasi. Perubahan tersimpan otomatis.</p></div>
+        <div class="page-head"><h1 class="text-anim">Setting 4play</h1><p>Font, preferensi launcher, dan info instalasi. Perubahan tersimpan otomatis.</p></div>
 
-        <div class="glass-panel settings-panel">
+        <div class="glass-panel settings-panel stagger">
           <h3>Tampilan &amp; Font</h3>
           <div class="field-row">
             <label for="fontSelect">Font bawaan</label>
@@ -178,7 +178,7 @@
           <div class="font-preview" id="fontPreview">Obsi Client — Roblox Launcher 0123456789</div>
         </div>
 
-        <div class="glass-panel settings-panel">
+        <div class="glass-panel settings-panel stagger">
           <h3>Preferensi Launcher</h3>
           <div class="field-row">
             <label>Multi-instance default</label>
@@ -208,7 +208,7 @@
           <button class="btn-ghost hidden" id="btnApplyUltraLow" type="button">Pakai Ultra Low Spec</button>
         </div>
 
-        <div class="glass-panel settings-panel">
+        <div class="glass-panel settings-panel stagger">
           <h3>Target FPS</h3>
           <p class="dim small" id="fpsCurrentText">Memuat target FPS…</p>
           <div class="segmented" id="fpsButtons" role="group" aria-label="Target FPS"></div>
@@ -218,7 +218,7 @@
           <p class="note">Disimpan di GlobalBasicSettings_13.xml (tag FramerateCap). Backup otomatis dibuat sebelum perubahan pertama; Reset mengembalikan dari backup. Tutup Roblox dulu bila file terkunci.</p>
         </div>
 
-        <div class="glass-panel settings-panel">
+        <div class="glass-panel settings-panel stagger">
           <h3>Instalasi</h3>
           <div id="installInfo"></div>
           <div class="inline-actions wrap">
@@ -228,7 +228,7 @@
           </div>
         </div>
 
-        <div class="glass-panel settings-panel about-panel">
+        <div class="glass-panel settings-panel about-panel stagger">
           <img class="about-logo" src="assets/logo.png" alt="Obsi Client">
           <div>
             <h3>Obsi Client <span class="faint" id="aboutVersion">0.11.5</span></h3>
