@@ -3,7 +3,7 @@
 //! Ports the NexusStrap flow to Rust: ask the Roblox CDN for the latest
 //! WindowsPlayer build, download its `rbxPkgManifest.txt` (v0), download every
 //! `.zip` package (trying each setup host per package, verifying the MD5
-//! against the manifest), extract the packages into Obsi Client's own
+//! against the manifest), extract the packages into ObsiLite's own
 //! `Versions\<clientVersionUpload>` folder, write `AppSettings.xml` last as
 //! the completion marker, and prune older Obsi versions.
 
@@ -510,7 +510,7 @@ fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String>
         progress(&LaunchProgress::new(
             "launching",
             Some(100),
-            format!("Roblox {} sudah terinstall di Obsi Client.", latest.upload),
+            format!("Roblox {} sudah terinstall di ObsiLite.", latest.upload),
         ));
         return Ok(exe);
     }
@@ -597,7 +597,7 @@ fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String>
     Ok(exe)
 }
 
-/// Ensure Obsi Client's own copy of the latest (or, failing that, the newest
+/// Ensure ObsiLite's own copy of the latest (or, failing that, the newest
 /// already-installed) Roblox player is present and return its exe path.
 /// Progress is reported through `progress` as work proceeds.
 pub fn ensure_player<F: Fn(&LaunchProgress)>(progress: F) -> Result<PathBuf, String> {
@@ -613,12 +613,12 @@ pub fn ensure_player<F: Fn(&LaunchProgress)>(progress: F) -> Result<PathBuf, Str
                 progress(&LaunchProgress::new(
                     "checking",
                     None,
-                    format!("Gagal menyiapkan versi terbaru ({e}). Memakai versi Obsi Client yang sudah ada: {folder}"),
+                    format!("Gagal menyiapkan versi terbaru ({e}). Memakai versi ObsiLite yang sudah ada: {folder}"),
                 ));
                 progress(&LaunchProgress::new(
                     "launching",
                     Some(100),
-                    format!("Memakai RobloxPlayerBeta versi Obsi Client {folder}."),
+                    format!("Memakai RobloxPlayerBeta versi ObsiLite {folder}."),
                 ));
                 return Ok(exe);
             }

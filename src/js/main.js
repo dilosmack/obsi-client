@@ -1,4 +1,4 @@
-/* Obsi Client frontend - vanilla JS, no framework/bundler.
+/* ObsiLite frontend - vanilla JS, no framework/bundler.
    Works in Tauri (window.__TAURI__) and as a plain browser preview
    with an in-page mock backend of identical JSON shapes. */
 'use strict';
@@ -84,10 +84,10 @@ function mockCacheItems() {
     const L = 'C:\\\\Users\\\\user\\\\AppData\\\\Local';
     mockCache = [
       { id: 'roblox-logs', name: 'Log Roblox', category: 'Log', path: `${L}\\Roblox\\logs`, sizeBytes: 18400000, fileCount: 42, exists: true, safe: true },
-      { id: 'obsi-logs', name: 'Log Obsi Client', category: 'Log', path: `${L}\\ObsiClient\\Logs`, sizeBytes: 6200000, fileCount: 15, exists: true, safe: true },
-      { id: 'obsi-temp', name: 'Temp Obsi Client', category: 'Temp', path: `${L}\\Temp\\ObsiClient`, sizeBytes: 96400000, fileCount: 131, exists: true, safe: true },
+      { id: 'obsi-logs', name: 'Log ObsiLite', category: 'Log', path: `${L}\\ObsiClient\\Logs`, sizeBytes: 6200000, fileCount: 15, exists: true, safe: true },
+      { id: 'obsi-temp', name: 'Temp ObsiLite', category: 'Temp', path: `${L}\\Temp\\ObsiClient`, sizeBytes: 96400000, fileCount: 131, exists: true, safe: true },
       { id: 'webview2-cache', name: 'Cache WebView2 Roblox', category: 'WebView', path: `${L}\\Roblox\\UniversalApp\\WebView2\\EBWebView\\Default\\Cache`, sizeBytes: 210000000, fileCount: 864, exists: true, safe: false },
-      { id: 'obsi-downloads', name: 'Paket Download Obsi Client (unduh ulang bila dibersihkan)', category: 'Cache', path: `${L}\\ObsiClient\\Downloads`, sizeBytes: 1240000000, fileCount: 22, exists: true, safe: false },
+      { id: 'obsi-downloads', name: 'Paket Download ObsiLite (unduh ulang bila dibersihkan)', category: 'Cache', path: `${L}\\ObsiClient\\Downloads`, sizeBytes: 1240000000, fileCount: 22, exists: true, safe: false },
     ];
   }
   return mockCache;
@@ -126,7 +126,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.5' };
+    case 'get_app_info': return { name: 'ObsiLite', version: '0.11.5' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -236,7 +236,7 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'Obsi Client', version: '0.11.5' },
+  appInfo: { name: 'ObsiLite', version: '0.11.5' },
   gpuInfo: null,
   _gpuAutoApplied: false,
 };
@@ -358,11 +358,11 @@ function renderHome() {
   if (s) {
     const runTxt = s.runningPlayers > 0 ? ` · ${s.runningPlayers} proses Roblox berjalan` : '';
     $('playerBtnSub').textContent = s.roblox?.ownInstalled
-      ? `Roblox Player terinstall (punya Obsi Client) — klik untuk langsung membuka${runTxt}`
+      ? `Roblox Player terinstall (punya ObsiLite) — klik untuk langsung membuka${runTxt}`
       : (s.roblox?.installed || s.strap?.detected)
-        ? `Klik untuk mengunduh Roblox Player ke Obsi Client${runTxt}`
+        ? `Klik untuk mengunduh Roblox Player ke ObsiLite${runTxt}`
         : `Klik untuk mengunduh & membuka Roblox Player${runTxt}`;
-    $('footStrap').textContent = s.roblox?.ownInstalled ? 'Roblox: Terinstall (Obsi Client)' : 'Roblox: Belum terunduh (akan diunduh saat Play)';
+    $('footStrap').textContent = s.roblox?.ownInstalled ? 'Roblox: Terinstall (ObsiLite)' : 'Roblox: Belum terunduh (akan diunduh saat Play)';
   }
   const pb = $('btnLaunchPlayer');
   if (pb) pb.disabled = state.busy;
@@ -581,7 +581,7 @@ async function upsertGame(game) {
 }
 
 function confirmDelete(game) {
-  openConfirm('Hapus game?', `"${game.name}" akan dihapus dari daftar Obsi Client. Profil & region game ini ikut terhapus.`, 'Hapus', async () => {
+  openConfirm('Hapus game?', `"${game.name}" akan dihapus dari daftar ObsiLite. Profil & region game ini ikut terhapus.`, 'Hapus', async () => {
     try {
       await invoke('delete_game', { id: game.id });
       state.games = state.games.filter((x) => x.id !== game.id);
@@ -791,10 +791,10 @@ function renderInstallInfo() {
   const version = state.appInfo.version;
   const row = (k, v, title) => `<div class="info-row"><span class="dim">${k}</span><span class="mono" title="${esc(title ?? v)}">${esc(v || '—')}</span></div>`;
   el.innerHTML =
-    row('Roblox (Obsi Client)', ownInstalled ? (ownVersion ? `Terinstall (${ownVersion})` : 'Terinstall') : 'Belum terunduh — akan diunduh saat Play') +
-    row('Path Roblox (Obsi Client)', shortPath(ownPath), ownPath) +
-    row('Player EXE (Obsi Client)', ownInstalled ? shortPath(ownExeFull) : '—', ownInstalled ? ownExeFull : '—') +
-    row('Versi Obsi Client', version);
+    row('Roblox (ObsiLite)', ownInstalled ? (ownVersion ? `Terinstall (${ownVersion})` : 'Terinstall') : 'Belum terunduh — akan diunduh saat Play') +
+    row('Path Roblox (ObsiLite)', shortPath(ownPath), ownPath) +
+    row('Player EXE (ObsiLite)', ownInstalled ? shortPath(ownExeFull) : '—', ownInstalled ? ownExeFull : '—') +
+    row('Versi ObsiLite', version);
 }
 
 /* ---------------- FPS cap & power status ---------------- */
@@ -1077,7 +1077,7 @@ function bindEvents() {
     catch (_) { toast('Gagal menyalin path.', 'err'); }
   });
   $('btnResetAll').addEventListener('click', () => {
-    openConfirm('Reset semua pengaturan?', 'Semua game custom, profil, region, font custom, dan preferensi akan dikembalikan ke bawaan Obsi Client.', 'Reset', async () => {
+    openConfirm('Reset semua pengaturan?', 'Semua game custom, profil, region, font custom, dan preferensi akan dikembalikan ke bawaan ObsiLite.', 'Reset', async () => {
       try {
         const cfg = await invoke('reset_all');
         state.games = cfg.games || []; state.settings = { ...DEFAULT_SETTINGS, ...(cfg.settings || {}) };

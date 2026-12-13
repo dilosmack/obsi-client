@@ -59,5 +59,5 @@ pub fn run() {
             session::clean_prelaunch,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Obsi Client");
+        .expect("error while running ObsiLite");
 }

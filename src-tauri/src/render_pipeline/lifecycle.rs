@@ -1,6 +1,6 @@
 //! Game-session lifecycle notifications to the frontend.
 //!
-//! Obsi Client owns no OpenGL context of its own (its UI is WebView2),
+//! ObsiLite owns no OpenGL context of its own (its UI is WebView2),
 //! so "release all GL resources when Roblox launches" translates to
 //! releasing the launcher UI's GPU load while a game session runs:
 //! the frontend listens for these events and drops its backdrop

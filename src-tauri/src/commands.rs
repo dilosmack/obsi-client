@@ -141,7 +141,7 @@ fn save_config_inner(cfg: &Config, force: bool) -> Result<(), String> {
         let _ = load_config_strict()?;
     }
     let dir = paths::app_data_dir();
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Gagal membuat folder data Obsi Client: {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Gagal membuat folder data ObsiLite: {e}"))?;
     let text = serde_json::to_string_pretty(cfg)
         .map_err(|e| format!("Gagal menulis config: {e}"))?;
     let tmp = dir.join("config.json.tmp");
@@ -193,7 +193,7 @@ pub struct RobloxStatus {
     pub version: String,
     pub path: String,
     pub player_exe: String,
-    /// Obsi Client's own built-in install (bootstrapper-managed).
+    /// ObsiLite's own built-in install (bootstrapper-managed).
     pub own_installed: bool,
     pub own_version: String,
     pub own_path: String,
@@ -316,7 +316,7 @@ const OWNED_FLAG_KEYS: &[&str] = &[
 ];
 
 fn apply_fastflags_to(base_dir: &Path, flags: &serde_json::Map<String, serde_json::Value>) -> bool {
-    // Allowlist gate: everything Obsi Client writes to
+    // Allowlist gate: everything ObsiLite writes to
     // ClientAppSettings.json passes the local validator first. Keys
     // outside the allowlist (or with invalid values) are dropped
     // automatically and never reach disk.
@@ -341,7 +341,7 @@ fn apply_fastflags_to(base_dir: &Path, flags: &serde_json::Map<String, serde_jso
             return false;
         };
         current = map;
-        // One-time backup of the pre-Obsi Client file (via tmp+replace so
+        // One-time backup of the pre-ObsiLite file (via tmp+replace so
         // an interrupted copy can never leave a partial backup behind).
         let backup = settings_dir.join("ClientAppSettings.json.obsi-backup");
         if !backup.exists() {
@@ -358,7 +358,7 @@ fn apply_fastflags_to(base_dir: &Path, flags: &serde_json::Map<String, serde_jso
     for k in OWNED_FLAG_KEYS {
         current.remove(*k);
     }
-    // Every allowlisted key is owned by Obsi Client: clear them all first
+    // Every allowlisted key is owned by ObsiLite: clear them all first
     // so switching presets never leaves stale values behind.
     for k in crate::fastflags::ALLOWLIST_KEYS {
         current.remove(*k);
@@ -586,7 +586,7 @@ pub fn launch_game(
         }
     };
 
-    // Primary path: Obsi Client's built-in bootstrapper makes sure its own
+    // Primary path: ObsiLite's built-in bootstrapper makes sure its own
     // copy of the player exists (downloading it on first run / new version),
     // then we spawn that exe directly with the bare deep-link URI as its
     // single argument (the same way Corestrap spawns RobloxPlayerBeta.exe).
@@ -606,7 +606,7 @@ pub fn launch_game(
             }
             let args: Vec<String> = vec![deep_link.clone()];
             begin_power(&cfg);
-            match spawn_many(&exe, &args, count, "Obsi Client (built-in)") {
+            match spawn_many(&exe, &args, count, "ObsiLite (built-in)") {
                 Ok(result) => {
                     emit_launch_done(&app, &result.message);
                     return Ok(result);

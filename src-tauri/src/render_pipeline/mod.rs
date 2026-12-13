@@ -1,6 +1,6 @@
 //! Render-optimisation policy for launching Roblox on low-end GPUs.
 //!
-//! Obsi Client is a launcher: it owns no OpenGL scene, VAO/VBO, or
+//! ObsiLite is a launcher: it owns no OpenGL scene, VAO/VBO, or
 //! shader pipeline of its own — the 3D renderer lives inside
 //! RobloxPlayerBeta.exe, which we never patch or modify. What the
 //! launcher CAN control is the set of client settings (FastFlags)

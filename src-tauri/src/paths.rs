@@ -38,14 +38,14 @@ pub fn roblox_versions_dir() -> PathBuf {
     local_app_data().join("Roblox").join("Versions")
 }
 
-/// %LOCALAPPDATA%\ObsiClient\Versions - Obsi Client's own built-in player
+/// %LOCALAPPDATA%\ObsiClient\Versions - ObsiLite's own built-in player
 /// installs (one `version-*` subfolder per Roblox client version, managed
 /// by the bootstrapper).
 pub fn own_versions_dir() -> PathBuf {
     app_data_dir().join("Versions")
 }
 
-/// Newest `RobloxPlayerBeta.exe` inside Obsi Client's own Versions folder.
+/// Newest `RobloxPlayerBeta.exe` inside ObsiLite's own Versions folder.
 pub fn own_player_exe() -> Option<PathBuf> {
     let versions = own_versions_dir();
     if !versions.is_dir() {
@@ -101,7 +101,7 @@ pub fn find_studio_exe() -> Option<PathBuf> {
 pub fn versions_dirs() -> Vec<PathBuf> {
     let local = local_app_data();
     vec![
-        // Obsi Client's own built-in installs come first.
+        // ObsiLite's own built-in installs come first.
         own_versions_dir(),
         roblox_versions_dir(),
         local.join("Bloxstrap").join("Versions"),

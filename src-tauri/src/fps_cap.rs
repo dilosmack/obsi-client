@@ -350,14 +350,14 @@ pub fn reset_cap() -> Result<FpsCapStatus, String> {
         })?;
         if bytes.is_empty() {
             return Err(
-                "File backup Obsi Client kosong/rusak dan tidak dapat dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
+                "File backup ObsiLite kosong/rusak dan tidak dapat dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
                     .to_string(),
             );
         }
         let (_has_bom, backup_text) = decode_xml(&bytes)?;
         if extract_fps(&backup_text).is_none() {
             return Err(
-                "File backup Obsi Client tidak valid (tag FramerateCap tidak ditemukan) dan tidak akan dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
+                "File backup ObsiLite tidak valid (tag FramerateCap tidak ditemukan) dan tidak akan dipulihkan — hapus file .obsi-backup bila ingin membuat backup baru."
                     .to_string(),
             );
         }

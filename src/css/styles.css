@@ -1,4 +1,4 @@
-/* Obsi Client - volcanic dark glass + iOS motion (hemat paint untuk iGPU lemah) */
+/* ObsiLite - volcanic dark glass + iOS motion (hemat paint untuk iGPU lemah) */
 @font-face {
   font-family: 'Inter';
   src: url('../assets/fonts/inter-var.woff2') format('woff2');
@@ -94,7 +94,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .titlebar { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between;
   padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); user-select: none;
   background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
 .tb-left { display: flex; align-items: center; gap: 9px; pointer-events: none; }
 .tb-logo { width: 22px; height: 22px; border-radius: 6px; opacity: .9; }
 .tb-name { font-weight: 600; letter-spacing: -.01em; font-size: 12.5px; color: var(--text-dim); }
@@ -114,7 +114,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .sidebar { border-right: 1px solid var(--border);
   padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 20px; min-height: 0; overflow: hidden;
   background: var(--glass-bg), rgba(21,16,29,.78);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 6px; }
 .brand-logo { width: 40px; height: 40px; border-radius: 12px; }
 .brand-name { font-size: 18px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
@@ -166,7 +166,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 /* ---------- glass & components ---------- */
 .glass-panel { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
   border: 1px solid rgba(255,255,255,.09); border-radius: var(--r-xl); box-shadow: var(--shadow-glass); padding: 20px;
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
 .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: var(--r-pill);
   background: var(--accent-grad); color: #140b23; font-weight: 650; font-size: 13.5px; border: 1px solid rgba(255,255,255,.14);
   transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-ui) var(--ease-out); }
@@ -199,7 +199,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .input, .select { background: var(--glass-bg), rgba(10,7,18,.72); border: 1px solid var(--border); border-radius: var(--r-md);
   padding: 9px 12px; font-size: 13.5px;
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
 .input::placeholder { color: var(--text-faint); }
 .input:hover, .select:hover { border-color: var(--border-strong); }
 .select option { background: var(--slate); color: var(--text); }
@@ -244,7 +244,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
     linear-gradient(120deg, rgba(177,140,255,.22), rgba(109,63,196,.12) 45%, rgba(255,255,255,.04)),
     rgba(24,17,38,.55);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 14px 34px rgba(5,2,12,.35);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
   transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-ui) var(--ease-out); }
 .btn-player-launch:hover:not(:disabled) { border-color: rgba(177,140,255,.55); }
 .bpl-icon { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff;
@@ -260,7 +260,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
   flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 13px 15px;
   border-radius: var(--r-xl); border: 1px solid var(--border-strong);
   background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)), rgba(18,13,28,.82);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--shadow-pop); }
 .launch-progress-pill .progress { flex: none; width: 100%; }
 .launch-progress-pill .progress-text { font-size: 12.5px; line-height: 1.4; }
@@ -269,7 +269,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
   border: 1px solid rgba(255,255,255,.09); border-radius: var(--r-lg);
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(21,16,29,.35);
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
 .quick-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 14px;
   border: none; border-radius: 0; font-weight: 550; font-size: 13px;
   transition: transform var(--dur-press) var(--ease-out), background var(--dur-ui) var(--ease-out); }
@@ -292,7 +292,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .game-card { background: var(--glass-bg), rgba(21,16,29,.42); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden;
   cursor: pointer; position: relative; display: flex; flex-direction: column; contain: content;
   box-shadow: 0 8px 22px rgba(5,2,12,.20);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
   transition: transform 180ms var(--ease-out), border-color var(--dur-ui) var(--ease-out), background var(--dur-ui) var(--ease-out); }
 .game-card:active { transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-ui) var(--ease-out), background var(--dur-ui) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
@@ -408,7 +408,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .modal { width: min(440px, 100%); position: relative; border-radius: var(--r-xl); padding: 20px;
   border: 1px solid rgba(255,255,255,.10);
   background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)), rgba(21,16,29,.88);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--shadow-pop); }
 .modal h3 { font-size: 16.5px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 8px; padding-right: 32px; }
 .modal-x { position: absolute; top: 12px; right: 12px; }
@@ -420,7 +420,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 .toast { border: 1px solid var(--border-strong); border-left: 3px solid var(--violet-400); border-radius: var(--r-lg);
   padding: 12px 15px; font-size: 13px; line-height: 1.45;
   background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)), rgba(21,16,29,.85);
-  backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--shadow-pop);
   transition: opacity var(--dur-ui) var(--ease-out);
   animation: toastIn 260ms var(--ease-ios); }
@@ -448,6 +448,32 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-event
 
 @media (max-width: 1080px) { .content { padding: 26px 22px 40px; } .games-grid { grid-template-columns: repeat(2,1fr); } }
 @media (max-width: 640px) { .launch-progress-pill { right: 12px; bottom: 76px; } .btn-player-launch { padding: 18px; } }
+
+/* ---------- hidup & glossy: gradien hitam-ungu-hitam, sheen, cahaya ---------- */
+body::before { background:
+  radial-gradient(920px 620px at 50% -12%, rgba(139,92,246,.34), transparent 60%),
+  radial-gradient(720px 480px at 8% 0%, rgba(140,90,255,.22), transparent 62%),
+  radial-gradient(760px 560px at 100% 100%, rgba(176,60,220,.16), transparent 60%),
+  linear-gradient(180deg, #05030a 0%, #170b2b 38%, #05030a 76%, #000000 100%); }
+.bg { background:
+  linear-gradient(115deg, transparent 0%, rgba(255,255,255,.035) 42%, rgba(255,255,255,.07) 50%, transparent 62%),
+  linear-gradient(180deg, transparent, rgba(5,2,12,.12)); }
+.brand-name { background: linear-gradient(92deg, #ffffff 0%, #d8c8ff 32%, #a78bfa 64%, #e879f9 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-name .grad-text, .brand-name .brand-client { color: transparent; }
+.glass-panel { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), var(--shadow-glass); }
+.sidebar { box-shadow: inset -1px 0 0 rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.07); }
+.game-card { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 22px rgba(5,2,12,.20); }
+.brand-logo { animation: logo-float 3.4s ease-in-out infinite alternate; }
+@keyframes logo-float { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+.nav-btn.active { box-shadow: inset 0 0 0 1px rgba(177,140,255,.16), 0 2px 12px rgba(139,92,246,.20); }
+.btn-primary, .btn-player-launch, .game-card { position: relative; overflow: hidden; }
+.btn-primary::after, .btn-player-launch::after, .game-card::after { content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 42%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: translateX(-170%); transition: transform 550ms var(--ease-out); }
+.game-card::after { z-index: 3; background: linear-gradient(100deg, transparent, rgba(255,255,255,.16), transparent); }
+.btn-primary:hover:not(:disabled)::after, .btn-player-launch:hover:not(:disabled)::after, .game-card:hover::after { transform: translateX(320%); }
+@media (prefers-reduced-motion: reduce) { .brand-logo { animation: none !important; } }
 
 /* ---------- GPU-paused: semua animasi & blur mati total, keadaan akhir terlihat ---------- */
 body.gpu-paused *, body.gpu-paused *::before, body.gpu-paused *::after {

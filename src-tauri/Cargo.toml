@@ -1,8 +1,8 @@
 [package]
 name = "obsiclient"
 version = "0.11.5"
-description = "Obsi Client - optimized Roblox launcher (Tauri 2 + Rust)"
-authors = ["Obsi Client"]
+description = "ObsiLite - optimized Roblox launcher (Tauri 2 + Rust)"
+authors = ["ObsiLite"]
 edition = "2021"
 
 # Tauri 2 app library
