@@ -1,4 +1,4 @@
-# Obsi Client
+# Obsi Client 
 
 A lightweight and optimized Roblox launcher, built with Tauri 2 + Rust (backend) and vanilla HTML/CSS/JS (frontend, no framework/build tool).
 
