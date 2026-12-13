@@ -51,12 +51,13 @@ fn agent() -> &'static ureq::Agent {
 }
 
 fn get_json<T: for<'de> Deserialize<'de>>(url: &str) -> Result<T, String> {
-    agent()
+    let body = agent()
         .get(url)
         .call()
         .map_err(|e| format!("Gagal menghubungi Roblox: {e}"))?
-        .into_json::<T>()
-        .map_err(|e| format!("Respons Roblox tidak valid: {e}"))
+        .into_string()
+        .map_err(|e| format!("Gagal membaca respons Roblox: {e}"))?;
+    serde_json::from_str(&body).map_err(|e| format!("Respons Roblox tidak valid: {e}"))
 }
 
 fn get_bytes(url: &str) -> Result<Vec<u8>, String> {

@@ -346,6 +346,7 @@ body.gpu-paused .progress-bar.indeterminate { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
   .blob { animation: none; }
+  .spinner, .progress-bar.indeterminate { animation: none !important; }
   html { scroll-behavior: auto; }
   body.boot * { animation-delay: 0s !important; }
 }

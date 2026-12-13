@@ -277,6 +277,18 @@ function toast(msg, type = '') {
 const toastErr = (e) => toast((e && e.message) || String(e), 'err');
 
 let confirmCb = null;
+let lastFocus = null;
+function trapFocusIn(container) {
+  lastFocus = document.activeElement;
+  document.querySelector('.app')?.setAttribute('inert', '');
+  const first = container.querySelector('button, input, select, [tabindex="0"]');
+  if (first) first.focus();
+}
+function releaseFocus() {
+  document.querySelector('.app')?.removeAttribute('inert');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+  lastFocus = null;
+}
 function openConfirm(title, text, confirmLabel, cb, danger = false) {
   $('modalTitle').textContent = title;
   $('modalText').textContent = text;
@@ -285,8 +297,9 @@ function openConfirm(title, text, confirmLabel, cb, danger = false) {
   btn.className = danger ? 'btn-danger' : 'btn-primary';
   confirmCb = cb;
   $('modalBackdrop').classList.remove('hidden');
+  trapFocusIn($('modalBackdrop'));
 }
-function closeConfirm() { $('modalBackdrop').classList.add('hidden'); confirmCb = null; }
+function closeConfirm() { $('modalBackdrop').classList.add('hidden'); confirmCb = null; releaseFocus(); }
 
 /* ---------------- router ---------------- */
 function showPage(page) {
@@ -538,9 +551,10 @@ function openGameModal(game = null) {
   $('gameNameInput').value = game ? game.name : '';
   $('gameModalError').textContent = '';
   $('gameModalBackdrop').classList.remove('hidden');
-  setTimeout(() => $(game ? 'gameNameInput' : 'gameNameInput').focus(), 50);
+  trapFocusIn($('gameModalBackdrop'));
+  setTimeout(() => $('gameNameInput').focus(), 50);
 }
-function closeGameModal() { $('gameModalBackdrop').classList.add('hidden'); editingGame = null; }
+function closeGameModal() { $('gameModalBackdrop').classList.add('hidden'); editingGame = null; releaseFocus(); }
 
 /* ---------------- regions ---------------- */
 function renderRegionContext() {
