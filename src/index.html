@@ -39,10 +39,7 @@
   </defs>
 </svg>
 
-<div class="bg" aria-hidden="true">
-  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-  <div class="bg-grid"></div><div class="bg-vignette"></div>
-</div>
+<div class="bg" aria-hidden="true"></div>
 
 <div class="app">
   <header class="titlebar" data-tauri-drag-region>
@@ -263,6 +260,7 @@
     <button class="btn-icon modal-x" id="gameModalClose" aria-label="Tutup"><svg><use href="#i-x"/></svg></button>
     <h3 id="gameModalTitle">Tambah Game</h3>
     <div class="form-field"><label for="gameNameInput">Nama game</label><input class="input" id="gameNameInput" maxlength="60" placeholder="cth. Blox Fruits" /></div>
+    <div class="form-field"><label for="gamePlaceInput">PlaceId (opsional)</label><input class="input" id="gamePlaceInput" inputmode="numeric" placeholder="cth. 2753915549" /></div>
     <p class="note" id="gameModalError"></p>
     <div class="modal-actions">
       <button class="btn-ghost" id="gameModalCancel">Batal</button>

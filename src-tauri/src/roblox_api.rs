@@ -13,7 +13,7 @@ const UA: &str = "ObsiClient/0.11";
 const STATS_TTL: Duration = Duration::from_secs(300);
 const IMAGE_TTL: Duration = Duration::from_secs(86_400);
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
-const MAX_CACHE_ENTRIES: usize = 50;
+const MAX_CACHE_ENTRIES: usize = 12;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -191,7 +191,7 @@ pub fn fetch_game_info(place_id: &str) -> Result<GameInfo, String> {
     if images_at.map(|t| t.elapsed() >= IMAGE_TTL).unwrap_or(true) {
         let mut got_any = false;
         if let Ok(resp) = get_json::<ThumbResp>(&format!(
-            "https://thumbnails.roblox.com/v1/games/icons?universeIds={universe_id}&size=512x512&format=Png&isCircular=false"
+            "https://thumbnails.roblox.com/v1/games/icons?universeIds={universe_id}&size=150x150&format=Png&isCircular=false"
         )) {
             if let Some(t) = resp.data.into_iter().next() {
                 if let Some(data) = ready_thumb(t).and_then(|u| image_data_url(&u)) {
@@ -201,7 +201,7 @@ pub fn fetch_game_info(place_id: &str) -> Result<GameInfo, String> {
             }
         }
         if let Ok(resp) = get_json::<MultiThumbResp>(&format!(
-            "https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds={universe_id}&size=768x432&format=Png&countPerUniverse=1"
+            "https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds={universe_id}&size=384x216&format=Png&countPerUniverse=1"
         )) {
             if let Some(thumb) = resp
                 .data

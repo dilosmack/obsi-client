@@ -280,12 +280,12 @@ let confirmCb = null;
 let lastFocus = null;
 function trapFocusIn(container) {
   lastFocus = document.activeElement;
-  document.querySelector('.app')?.setAttribute('inert', '');
+  document.querySelector('.shell')?.setAttribute('inert', '');
   const first = container.querySelector('button, input, select, [tabindex="0"]');
   if (first) first.focus();
 }
 function releaseFocus() {
-  document.querySelector('.app')?.removeAttribute('inert');
+  document.querySelector('.shell')?.removeAttribute('inert');
   if (lastFocus && lastFocus.focus) lastFocus.focus();
   lastFocus = null;
 }
@@ -437,34 +437,48 @@ function renderGames() {
   }).join('');
   renderDetail(list);
   $('gameDetail').classList.toggle('hidden', list.length === 0);
-  list.forEach(hydrateArt);
+  (async () => {
+    for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(hydrateArt));
+  })();
 }
 
 const artCache = new Map();
+const artPending = new Map();
+const ART_CACHE_MAX = 12;
 function fmtCount(n) {
   if (n == null) return '';
   if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
   if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.', ',') + ' rb';
   return String(n);
 }
+function cacheArt(placeId, info) {
+  if (artCache.size >= ART_CACHE_MAX) artCache.delete(artCache.keys().next().value);
+  artCache.set(placeId, info);
+}
 async function hydrateArt(g) {
   if (!g.placeId) return;
   let info = artCache.get(g.placeId);
   if (info === undefined) {
-    try { info = await invoke('get_game_info', { placeId: g.placeId }); }
-    catch { info = null; }
-    artCache.set(g.placeId, info);
+    let pending = artPending.get(g.placeId);
+    if (!pending) {
+      pending = invoke('get_game_info', { placeId: g.placeId })
+        .then((res) => { cacheArt(g.placeId, res); return res; })
+        .catch(() => null)
+        .finally(() => artPending.delete(g.placeId));
+      artPending.set(g.placeId, pending);
+    }
+    info = await pending;
   }
   if (!info) return;
   const card = document.querySelector(`[data-card="${CSS.escape(g.id)}"]`);
   if (!card) return;
   const banner = card.querySelector('.game-banner');
   if (info.bannerDataUrl && banner && !banner.querySelector('.game-banner-img')) {
-    banner.insertAdjacentHTML('afterbegin', `<img class="game-banner-img" alt="" src="${info.bannerDataUrl}">`);
+    banner.insertAdjacentHTML('afterbegin', `<img class="game-banner-img" alt="" decoding="async" loading="lazy" width="384" height="216" src="${info.bannerDataUrl}">`);
     banner.querySelector('.game-banner-fallback')?.remove();
   }
   const logo = card.querySelector('.game-logo');
-  if (info.iconDataUrl && logo && !logo.querySelector('img')) logo.innerHTML = `<img alt="" src="${info.iconDataUrl}">`;
+  if (info.iconDataUrl && logo && !logo.querySelector('img')) logo.innerHTML = `<img alt="" decoding="async" width="150" height="150" src="${info.iconDataUrl}">`;
   const stats = card.querySelector('.game-stats');
   if (stats && info.playing != null) {
     stats.innerHTML = `<span class="game-stat"><i class="dot-live"></i><b>${fmtCount(info.playing)}</b> bermain</span>`;
@@ -549,6 +563,7 @@ function openGameModal(game = null) {
   editingGame = game;
   $('gameModalTitle').textContent = game ? 'Ubah Game' : 'Tambah Game';
   $('gameNameInput').value = game ? game.name : '';
+  $('gamePlaceInput').value = game ? (game.placeId || '') : '';
   $('gameModalError').textContent = '';
   $('gameModalBackdrop').classList.remove('hidden');
   trapFocusIn($('gameModalBackdrop'));
@@ -775,12 +790,20 @@ async function refreshPowerStatus() {
 /* ---------------- load ---------------- */
 async function loadAll() {
   const settled = (p, fb) => p.then((v) => v ?? fb).catch(() => fb);
-  state.appInfo = await settled(invoke('get_app_info'), state.appInfo);
-  state.status = await settled(invoke('get_status'), null);
-  state.games = await settled(invoke('list_games'), []);
-  state.settings = { ...DEFAULT_SETTINGS, ...(await settled(invoke('get_settings'), {})) };
-  state.regions = await settled(invoke('list_regions'), []);
-  state.selectedGameId = await settled(invoke('get_selected_game_id'), null);
+  const [appInfo, status, games, settings, regions, sel] = await Promise.all([
+    settled(invoke('get_app_info'), state.appInfo),
+    settled(invoke('get_status'), null),
+    settled(invoke('list_games'), []),
+    settled(invoke('get_settings'), {}),
+    settled(invoke('list_regions'), []),
+    settled(invoke('get_selected_game_id'), null),
+  ]);
+  state.appInfo = appInfo;
+  state.status = status;
+  state.games = games;
+  state.settings = { ...DEFAULT_SETTINGS, ...settings };
+  state.regions = regions;
+  state.selectedGameId = sel;
   if (!state.selectedGameId && state.games[0]) state.selectedGameId = state.games[0].id;
   state.detailGameId = state.selectedGameId;
   state.regionContextGameId = state.selectedGameId;
@@ -825,7 +848,8 @@ function bindEvents() {
 
   /* games */
   $('btnAddGame').addEventListener('click', () => openGameModal());
-  $('gameSearch').addEventListener('input', () => renderGames());
+  let searchTimer;
+  $('gameSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderGames, 120); });
   $('gamesGrid').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     const card = e.target.closest('[data-card]');
@@ -860,7 +884,7 @@ function bindEvents() {
   $('gameModalSave').addEventListener('click', async () => {
     const name = $('gameNameInput').value.trim();
     if (!name || name.length > 60) { $('gameModalError').textContent = 'Nama game harus 1-60 karakter.'; return; }
-    const placeId = editingGame ? editingGame.placeId : '';
+    const placeId = ($('gamePlaceInput')?.value || '').trim() || (editingGame ? editingGame.placeId : '');
     const base = editingGame || {
       id: '', name, placeId, profile: state.settings.defaultProfile,
       regionId: state.settings.defaultRegionId, isPreset: false, graphicsApi: 'auto',
@@ -999,7 +1023,7 @@ function bindEvents() {
 
 /* ---------------- init ---------------- */
 (async function init() {
-  setTimeout(() => document.body.classList.remove('boot'), 900);
+  setTimeout(() => document.body.classList.remove('boot'), 650);
   fillSettingSelects();
   bindEvents();
   if (hasTauri) {
