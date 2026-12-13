@@ -60,6 +60,7 @@ const PRESET_GAMES = [
   { id: 'preset-pet-sim-99', name: 'Pet Simulator 99', placeId: '8737899170', profile: 'ultra-low', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-blade-ball', name: 'Blade Ball', placeId: '13772394625', profile: 'competitive', regionId: 'jp', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-murder-mystery-2', name: 'Murder Mystery 2', placeId: '142823291', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
+  { id: 'preset-jujutsu-shenanigans', name: 'Jujutsu Shenanigans', placeId: '9391468976', profile: 'competitive', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
 ];
 const DEFAULT_SETTINGS = {
   fontMode: 'builtin', builtinFont: 'inter', customFontFamily: null, customFontFile: null,

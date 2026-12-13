@@ -80,6 +80,24 @@ fn load_config() -> Config {
                     .or_else(|| cfg.games.first())
                     .map(|g| g.id.clone());
             }
+            // Add the Jujutsu Shenanigans preset to saved configs that
+            // predate it (PlaceId 9391468976 -> universe 3508322461,
+            // verified live 2026-12-13). A custom entry already using
+            // that PlaceId wins and is left untouched.
+            let has_jjs = cfg.games.iter().any(|g| {
+                g.id == "preset-jujutsu-shenanigans" || g.place_id == "9391468976"
+            });
+            if !has_jjs {
+                cfg.games.push(crate::models::Game {
+                    id: "preset-jujutsu-shenanigans".to_string(),
+                    name: "Jujutsu Shenanigans".to_string(),
+                    place_id: "9391468976".to_string(),
+                    profile: crate::models::PerfProfile::Competitive,
+                    region_id: "sg".to_string(),
+                    graphics_api: "auto".to_string(),
+                    is_preset: true,
+                });
+            }
             cfg
         }
         Err(_) => {
