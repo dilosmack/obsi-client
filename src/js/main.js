@@ -14,10 +14,10 @@ const PROFILES = [
   { id: 'legacy-igpu', label: 'Legacy Spec', desc: 'Intel HD 4000 — render 240p, semua efek dimatikan.' },
 ];
 const PROFILE_FLAGS = {
-  'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "250", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "750", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "1000", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "100", "FIntGrassMovementReducedMotionFactor": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "DFFlagDebugRenderForceTechnologyVoxel": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FFlagNewLightAttenuation": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'ultra-low': { "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "DFFlagDebugRenderForceTechnologyVoxel": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FFlagNewLightAttenuation": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "1", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'legacy-igpu': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "DFFlagDebugPauseVoxelizer": "True", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "DFFlagDebugRenderForceTechnologyVoxel": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FFlagNewLightAttenuation": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "1", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "250", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "750", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "1000", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "100", "FIntGrassMovementReducedMotionFactor": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'ultra-low': { "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "0", "FFlagDisablePostFx": "True", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "1", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'legacy-igpu': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "8", "FIntRenderLocalLightUpdatesMin": "6", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
 };
 /* Legacy profile ids (mock only; Tauri backend normalizes via serde aliases). */
 const PROFILE_ALIASES = { 'low': 'ultra-low', 'medium': 'balanced', 'high': 'balanced', 'ultra': 'competitive', 'fps-boost': 'competitive', 'legacy_igpu': 'legacy-igpu', 'hd4000': 'legacy-igpu', 'igpu': 'legacy-igpu' };
@@ -52,9 +52,9 @@ const BUILTIN_FONTS = [
 ];
 const PRESET_GAMES = [
   { id: 'preset-blox-fruits', name: 'Blox Fruits', placeId: '2753915549', profile: 'competitive', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
-  { id: 'preset-grow-a-garden', name: 'Grow a Garden', placeId: '1268847993', profile: 'competitive', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
+  { id: 'preset-grow-a-garden', name: 'Grow a Garden', placeId: '126884695634066', profile: 'competitive', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-brookhaven', name: 'Brookhaven RP', placeId: '4924922222', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
-  { id: 'preset-adopt-me', name: 'Adopt Me!', placeId: '92196373', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
+  { id: 'preset-adopt-me', name: 'Adopt Me!', placeId: '920587237', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-tower-of-hell', name: 'Tower of Hell', placeId: '1962086868', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-doors', name: 'DOORS', placeId: '6516141723', profile: 'balanced', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
   { id: 'preset-pet-sim-99', name: 'Pet Simulator 99', placeId: '8737899170', profile: 'ultra-low', regionId: 'sg', isPreset: true, graphicsApi: 'auto' },
@@ -126,7 +126,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.2' };
+    case 'get_app_info': return { name: 'Obsi Client', version: '0.11.5' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -202,6 +202,23 @@ async function mockBackend(cmd, args = {}) {
     }
     case 'get_power_status':
       return { currentGuid: '7b7f6f0c-1234-4abc-9def-0123456789ab', currentName: 'Seimbang', savedOriginalGuid: null, isHighPerformance: false };
+    case 'get_game_media': {
+      const mediaTable = {
+        '2753915549': { playing: 419400 }, /* Blox Fruits */
+        '4924922222': { playing: 471800 }, /* Brookhaven RP */
+        '1962086868': { playing: 10900 }, /* Tower of Hell */
+        '6516141723': { playing: 12800 }, /* DOORS */
+        '126884695634066': { playing: 30792 }, /* Grow a Garden */
+        '920587237': { playing: 61200 }, /* Adopt Me! */
+      };
+      return (args.placeIds || []).map((id) => {
+        const placeId = String(id);
+        const m = mediaTable[placeId];
+        return { placeId, universeId: null, playing: m ? m.playing : null, bannerUrl: null, iconUrl: null };
+      });
+    }
+    case 'get_gpu_info':
+      return { vendor: 'Intel', renderer: 'Intel(R) UHD Graphics 620', glVersion: '4.6', glMajor: 4, glMinor: 6, integrated: true, software: false, legacy: false, suggestedUltraLow: true, probeOk: true };
     case 'launch_game':
       await delay(900);
       return { ok: true, method: 'Preview', message: 'Mode preview: peluncuran disimulasikan (backend Rust tidak terhubung).', pid: null };
@@ -230,7 +247,13 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'Obsi Client', version: '0.11.2' },
+  appInfo: { name: 'Obsi Client', version: '0.11.5' },
+  gameMedia: new Map(), // placeId (string) -> { placeId, universeId, playing, bannerUrl, iconUrl }
+  _gameMediaFetched: new Set(),
+  _gameMediaLoadingKey: '',
+  _gamesEntered: false,
+  gpuInfo: null,
+  _gpuAutoApplied: false,
 };
 
 const profileOf = (id) => PROFILES.find((p) => p.id === id) || PROFILES[0];
@@ -255,6 +278,11 @@ function pingBadge(ms) {
   if (ms <= 100) return ['Baik', 'chip'];
   if (ms <= 180) return ['Sedang', 'chip chip-warn'];
   return ['Lambat', 'chip chip-warn'];
+}
+function fmtPlaying(n) {
+  if (n == null) return null;
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.', ',')} rb bermain`;
+  return `${n} bermain`;
 }
 function fmtUpdated(ts) {
   if (!ts) return 'estimasi awal';
@@ -296,7 +324,7 @@ function showPage(page) {
   if (page === 'cleaner' && !state.cacheItems.length) scanCache(false);
   if (page === 'region') renderRegions();
   if (page === 'games') renderGames();
-  if (page === 'settings') { renderInstallInfo(); refreshPowerStatus(); }
+  if (page === 'settings') { renderInstallInfo(); refreshPowerStatus(); loadGpuInfo(); }
 }
 
 /* ---------------- home ---------------- */
@@ -388,29 +416,68 @@ function scrollGameDetailIntoView() {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
+async function loadGameMedia(list) {
+  const placeIds = [...new Set((list || []).map((g) => (g.placeId ? String(g.placeId) : '')).filter(Boolean))];
+  if (!placeIds.length) return;
+  const key = [...placeIds].sort().join(',');
+  if (state._gameMediaFetched.has(key) || state._gameMediaLoadingKey === key) return;
+  state._gameMediaLoadingKey = key;
+  let ok = false;
+  try {
+    const media = await invoke('get_game_media', { placeIds });
+    if (Array.isArray(media)) {
+      for (const m of media) {
+        if (m && m.placeId != null) state.gameMedia.set(String(m.placeId), m);
+      }
+    }
+    ok = true;
+  } catch (_) {
+    /* Backend lama/gagal: kartu tetap fallback huruf, tanpa toast berulang. */
+    ok = false;
+  } finally {
+    state._gameMediaFetched.add(key);
+    if (state._gameMediaLoadingKey === key) state._gameMediaLoadingKey = '';
+  }
+  if (ok) renderGames();
+}
 function renderGames() {
   const q = ($('gameSearch').value || '').toLowerCase();
   const list = state.games.filter((g) => g.name.toLowerCase().includes(q));
   $('gamesEmpty').classList.toggle('hidden', list.length > 0);
-  $('gamesGrid').innerHTML = list.map((g) => `
-    <article class="game-card ${g.id === state.detailGameId ? 'selected' : ''} ${g.id === state.selectedGameId ? 'active-game' : ''}" data-card="${esc(g.id)}" tabindex="0">
-      <div class="game-avatar">${esc(g.name.trim().charAt(0).toUpperCase() || '?')}</div>
-      <h3>${esc(g.name)}</h3>
-      <div class="game-place">${g.placeId ? `PlaceId ${esc(g.placeId)}` : 'Tanpa PlaceId'}</div>
-      <div class="game-meta">
-        <span class="chip">${esc(profileOf(g.profile).label)}</span>
-        <span class="chip chip-dim">${esc(regionOf(g.regionId).code)}</span>
-        ${g.isPreset ? '<span class="chip chip-dim">Preset</span>' : ''}
+  const enterClass = state._gamesEntered ? '' : ' card-enter';
+  state._gamesEntered = true;
+  $('gamesGrid').innerHTML = list.map((g, idx) => {
+    const media = g.placeId ? state.gameMedia.get(String(g.placeId)) : null;
+    const playingText = media && media.playing != null ? fmtPlaying(media.playing) : null;
+    const initial = esc(g.name.trim().charAt(0).toUpperCase() || '?');
+    return `
+    <article class="game-card${enterClass} ${g.id === state.detailGameId ? 'selected' : ''} ${g.id === state.selectedGameId ? 'active-game' : ''}" data-card="${esc(g.id)}" tabindex="0" style="--i:${idx}">
+      <div class="game-banner">
+        <div class="game-banner-fallback" aria-hidden="true">${initial}</div>
+        ${media && media.bannerUrl ? `<img class="banner-img" src="${esc(media.bannerUrl)}" alt="" loading="lazy">` : ''}
+        ${media && media.iconUrl ? `<img class="game-icon" src="${esc(media.iconUrl)}" alt="" loading="lazy">` : ''}
       </div>
-      <div class="game-actions">
-        <button class="btn-icon" data-act="play" data-id="${esc(g.id)}" aria-label="Mainkan ${esc(g.name)}" title="Play"><svg><use href="#i-play"/></svg></button>
-        <button class="btn-icon" data-act="detail" data-id="${esc(g.id)}" aria-label="Detail ${esc(g.name)}" title="Profil & region"><svg><use href="#i-gear"/></svg></button>
-        ${g.isPreset ? '' : `<button class="btn-icon" data-act="edit" data-id="${esc(g.id)}" aria-label="Ubah ${esc(g.name)}" title="Ubah"><svg><use href="#i-zap"/></svg></button>
-        <button class="btn-icon danger" data-act="delete" data-id="${esc(g.id)}" aria-label="Hapus ${esc(g.name)}" title="Hapus"><svg><use href="#i-trash"/></svg></button>`}
+      <div class="game-card-body">
+        <h3>${esc(g.name)}</h3>
+        <div class="game-place">${g.placeId ? `PlaceId ${esc(g.placeId)}` : 'Tanpa PlaceId'}</div>
+        ${playingText ? `<div class="game-playing"><span class="dot dot-ok"></span><span>${esc(playingText)}</span></div>` : ''}
+        <div class="game-meta">
+          <span class="chip">${esc(profileOf(g.profile).label)}</span>
+          <span class="chip chip-dim">${esc(regionOf(g.regionId).code)}</span>
+          ${g.isPreset ? '<span class="chip chip-dim">Preset</span>' : ''}
+        </div>
+        <div class="game-actions">
+          <button class="btn-icon" data-act="play" data-id="${esc(g.id)}" aria-label="Mainkan ${esc(g.name)}" title="Play"><svg><use href="#i-play"/></svg></button>
+          <button class="btn-icon" data-act="detail" data-id="${esc(g.id)}" aria-label="Detail ${esc(g.name)}" title="Profil & region"><svg><use href="#i-gear"/></svg></button>
+          ${g.isPreset ? '' : `<button class="btn-icon" data-act="edit" data-id="${esc(g.id)}" aria-label="Ubah ${esc(g.name)}" title="Ubah"><svg><use href="#i-zap"/></svg></button>
+          <button class="btn-icon danger" data-act="delete" data-id="${esc(g.id)}" aria-label="Hapus ${esc(g.name)}" title="Hapus"><svg><use href="#i-trash"/></svg></button>`}
+        </div>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
   renderDetail();
   $('gameDetail').classList.toggle('hidden', list.length === 0);
+  loadGameMedia(list);
 }
 
 function renderDetail() {
@@ -715,6 +782,42 @@ async function refreshPowerStatus() {
   }
 }
 
+/* ---------------- GPU info (Setting 4play) ---------------- */
+function renderGpuInfo() {
+  const el = $('gpuInfoText');
+  const btn = $('btnApplyUltraLow');
+  if (!el) return;
+  const info = state.gpuInfo;
+  if (!info || !info.probeOk) {
+    el.textContent = info ? 'Deteksi GPU tidak tersedia.' : '';
+    if (btn) btn.classList.add('hidden');
+    return;
+  }
+  const renderer = info.renderer || 'GPU tidak dikenal';
+  const gl = info.glVersion ? ` (${info.glVersion})` : '';
+  el.textContent = `GPU terdeteksi: ${renderer}${gl}` + (info.suggestedUltraLow ? ' — cocok untuk Ultra Low Spec' : '');
+  if (btn) btn.classList.toggle('hidden', !(info.suggestedUltraLow && state.settings.defaultProfile !== 'ultra-low'));
+}
+async function loadGpuInfo() {
+  try {
+    state.gpuInfo = await invoke('get_gpu_info');
+  } catch (_) {
+    state.gpuInfo = null;
+    renderGpuInfo();
+    return;
+  }
+  const info = state.gpuInfo;
+  if (info && info.probeOk && info.suggestedUltraLow && state.settings.defaultProfile === 'balanced' && !state._gpuAutoApplied) {
+    state._gpuAutoApplied = true;
+    persistSettings({ defaultProfile: 'ultra-low' });
+    syncSettingsUI();
+    renderGpuInfo();
+    toast('GPU terintegrasi/legacy terdeteksi — profil default diset ke Ultra Low Spec.');
+    return;
+  }
+  renderGpuInfo();
+}
+
 /* ---------------- load ---------------- */
 async function loadAll() {
   const settled = (p, fb) => p.then((v) => v ?? fb).catch(() => fb);
@@ -793,6 +896,7 @@ function bindEvents() {
     renderGames();
     scrollGameDetailIntoView();
   });
+  $('gamesGrid').addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG') t.remove(); }, true);
   $('gameModalClose').addEventListener('click', closeGameModal);
   $('gameModalCancel').addEventListener('click', closeGameModal);
   $('gameModalBackdrop').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeGameModal(); });
@@ -902,6 +1006,13 @@ function bindEvents() {
     persistSettings({ graphicsApiDefault: value });
     toast(`Render API default → ${label}`, 'ok');
   });
+  const btnApplyUltraLow = $('btnApplyUltraLow');
+  if (btnApplyUltraLow) btnApplyUltraLow.addEventListener('click', async () => {
+    await persistSettings({ defaultProfile: 'ultra-low' });
+    syncSettingsUI();
+    renderGpuInfo();
+    toast('Profil default diset ke Ultra Low Spec.', 'ok');
+  });
   $('btnDetectAgain').addEventListener('click', rescan);
   const openKind = (kind) => async () => { try { await invoke('open_path', { kind }); } catch (e) { toastErr(e); } };
   $('btnOpenRoblox').addEventListener('click', openKind('obsi'));
@@ -923,6 +1034,8 @@ function bindEvents() {
         state.selectedGameId = cfg.selectedGameId || state.games[0]?.id || null;
         state.detailGameId = state.selectedGameId; state.regionContextGameId = state.selectedGameId;
         state.customFont = null; state.cacheItems = []; mockCache = null;
+        state.gameMedia.clear(); state._gameMediaFetched.clear(); state._gameMediaLoadingKey = '';
+        state.gpuInfo = null; state._gpuAutoApplied = false; renderGpuInfo();
         state.homeMulti = !!state.settings.multiInstanceDefault; state.homeCount = state.settings.instanceCount || 1;
         applyCurrentFont(); renderGames(); renderHome(); renderRegions(); syncSettingsUI();
         toast('Pengaturan direset ke bawaan.', 'ok');
@@ -956,6 +1069,7 @@ function bindEvents() {
     await loadAll();
     await loadFpsCap();
     await refreshPowerStatus();
+    await loadGpuInfo();
   } catch (e) {
     toastErr(e);
   }

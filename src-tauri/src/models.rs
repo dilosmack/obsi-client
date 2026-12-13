@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const APP_NAME: &str = "Obsi Client";
-pub const APP_VERSION: &str = "0.11.2";
+pub const APP_VERSION: &str = "0.11.5";
 pub const CUSTOM_FONT_FAMILY: &str = "ObsiClientFont";
 pub const MAX_CUSTOM_FONT_BYTES: usize = 10 * 1024 * 1024;
 
@@ -208,9 +208,9 @@ pub fn default_games() -> Vec<Game> {
     use PerfProfile::*;
     vec![
         mk("preset-blox-fruits", "Blox Fruits", "2753915549", Competitive, "sg"),
-        mk("preset-grow-a-garden", "Grow a Garden", "1268847993", Competitive, "sg"),
+        mk("preset-grow-a-garden", "Grow a Garden", "126884695634066", Competitive, "sg"),
         mk("preset-brookhaven", "Brookhaven RP", "4924922222", Balanced, "sg"),
-        mk("preset-adopt-me", "Adopt Me!", "92196373", Balanced, "sg"),
+        mk("preset-adopt-me", "Adopt Me!", "920587237", Balanced, "sg"),
         mk("preset-tower-of-hell", "Tower of Hell", "1962086868", Balanced, "sg"),
         mk("preset-doors", "DOORS", "6516141723", Balanced, "sg"),
         mk("preset-pet-sim-99", "Pet Simulator 99", "8737899170", UltraLowSpec, "sg"),

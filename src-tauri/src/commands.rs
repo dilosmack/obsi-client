@@ -50,7 +50,19 @@ fn load_config() -> Config {
     // serde_json rejects it, which would silently reset all settings.
     let text = text.trim_start_matches('\u{feff}');
     match serde_json::from_str::<Config>(&text) {
-        Ok(cfg) => cfg,
+        Ok(mut cfg) => {
+            // Migrate stale preset PlaceIds verified against the live
+            // Roblox API (2026-12-13): the old Grow a Garden / Adopt
+            // Me! entries no longer resolve to those universes.
+            for g in &mut cfg.games {
+                match g.place_id.as_str() {
+                    "1268847993" => g.place_id = "126884695634066".to_string(),
+                    "92196373" => g.place_id = "920587237".to_string(),
+                    _ => {}
+                }
+            }
+            cfg
+        }
         Err(_) => {
             let ts = SystemTime::now()
                 .duration_since(UNIX_EPOCH)

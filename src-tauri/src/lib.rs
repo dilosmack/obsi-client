@@ -1,7 +1,9 @@
 mod bootstrapper;
 mod commands;
 mod fps_cap;
+mod gpu_detect;
 mod fastflags;
+mod game_media;
 mod models;
 mod paths;
 mod power;
@@ -46,6 +48,8 @@ pub fn run() {
             commands::delete_custom_font,
             commands::open_path,
             commands::get_app_info,
+            gpu_detect::get_gpu_info,
+            game_media::get_game_media,
             fps_cap::get_fps_cap,
             fps_cap::set_fps_cap,
             fps_cap::reset_fps_cap,

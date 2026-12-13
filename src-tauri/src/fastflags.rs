@@ -250,10 +250,8 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FIntFRMMinGrassDistance", "0");
             ins(&mut raw, "FIntFRMMaxGrassDistance", "100");
             ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
-            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
             ins(&mut raw, "FFlagDebugSkyGray", "True");
-            ins(&mut raw, "FFlagDisablePostFx", "True");
-            ins(&mut raw, "FIntRenderShadowIntensity", "0");
+            ins(&mut raw, "FIntRenderShadowIntensity", "30");
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
@@ -272,14 +270,10 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FIntFRMMaxGrassDistance", "0");
             ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
             ins(&mut raw, "FIntRenderGrassDetailStrands", "0");
-            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
             ins(&mut raw, "FFlagDebugSkyGray", "True");
-            ins(&mut raw, "FFlagDisablePostFx", "True");
-            ins(&mut raw, "FIntRenderShadowIntensity", "0");
-            ins(&mut raw, "DFFlagDebugRenderForceTechnologyVoxel", "True");
+            ins(&mut raw, "FIntRenderShadowIntensity", "30");
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
-            ins(&mut raw, "FFlagNewLightAttenuation", "True");
             ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "8");
             ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "6");
             ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
@@ -293,6 +287,12 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
         PerfProfile::UltraLowSpec => {
+            // Renderer selection per OS: on Windows no Prefer* flag is
+            // forced (engine default DirectX applies; any stale
+            // Vulkan/OpenGL preference is cleared by the owned-key
+            // removal in apply_fastflags_to). On Linux prefer OpenGL.
+            #[cfg(target_os = "linux")]
+            ins(&mut raw, "FFlagDebugGraphicsPreferOpenGL", "True");
             ins(&mut raw, "DFIntDebugFRMQualityLevelOverride", "1");
             ins(&mut raw, "FIntRomarkStartWithGraphicQualityLevel", "1");
             ins(&mut raw, "DFIntDebugDynamicRenderKiloPixels", "102");
@@ -306,14 +306,11 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FIntFRMMaxGrassDistance", "0");
             ins(&mut raw, "FIntGrassMovementReducedMotionFactor", "0");
             ins(&mut raw, "FIntRenderGrassDetailStrands", "0");
-            ins(&mut raw, "DFFlagDebugPauseVoxelizer", "True");
             ins(&mut raw, "FFlagDebugSkyGray", "True");
             ins(&mut raw, "FFlagDisablePostFx", "True");
             ins(&mut raw, "FIntRenderShadowIntensity", "0");
-            ins(&mut raw, "DFFlagDebugRenderForceTechnologyVoxel", "True");
             ins(&mut raw, "FFlagFastGPULightCulling3", "True");
             ins(&mut raw, "FFlagDebugForceFSMCPULightCulling", "True");
-            ins(&mut raw, "FFlagNewLightAttenuation", "True");
             ins(&mut raw, "FIntRenderLocalLightUpdatesMax", "1");
             ins(&mut raw, "FIntRenderLocalLightUpdatesMin", "1");
             ins(&mut raw, "FIntRenderLocalLightFadeInMs", "0");
@@ -376,6 +373,59 @@ mod tests {
         assert!(!auto.contains_key("FFlagDebugGraphicsPreferD3D11"));
         assert!(!auto.contains_key("FFlagDebugGraphicsPreferVulkan"));
         assert!(!auto.contains_key("FFlagDebugGraphicsPreferOpenGL"));
+    }
+
+    #[test]
+    fn all_presets_keep_lighting_readable() {
+        // Regression guard (user report, 2026-12-13): scenes rendered
+        // nearly black under presets that forced Voxel technology or
+        // paused the voxelizer. No preset may do either again.
+        // Balanced/Competitive/Legacy also keep shadow intensity at a
+        // readable 30 with post-FX enabled; UltraLowSpec is the single
+        // deliberate exception (shadow pass + post-FX off for maximum
+        // FPS on the weakest hardware, with the engine's default
+        // lighting technology and voxelizer left running so scenes
+        // stay readable).
+        for p in [
+            PerfProfile::Balanced,
+            PerfProfile::Competitive,
+            PerfProfile::LegacyIgpu,
+        ] {
+            let flags = preset_flags(p);
+            assert!(
+                !flags.contains_key("DFFlagDebugRenderForceTechnologyVoxel"),
+                "{p:?} must not force Voxel lighting"
+            );
+            assert!(
+                !flags.contains_key("DFFlagDebugPauseVoxelizer"),
+                "{p:?} must not pause the voxelizer"
+            );
+            assert!(
+                !flags.contains_key("FFlagDisablePostFx"),
+                "{p:?} must not disable post-FX exposure"
+            );
+            assert_eq!(
+                flags.get("FIntRenderShadowIntensity"),
+                Some(&Value::String("30".to_string())),
+                "{p:?} shadow intensity"
+            );
+        }
+        let ultra = preset_flags(PerfProfile::UltraLowSpec);
+        assert!(!ultra.contains_key("DFFlagDebugRenderForceTechnologyVoxel"));
+        assert!(!ultra.contains_key("DFFlagDebugPauseVoxelizer"));
+        assert_eq!(
+            ultra.get("FIntRenderShadowIntensity"),
+            Some(&Value::String("0".to_string()))
+        );
+        assert_eq!(
+            ultra.get("FFlagDisablePostFx"),
+            Some(&Value::String("True".to_string()))
+        );
+        // Windows rule: UltraLow never forces Vulkan/OpenGL preferences
+        // (and no longer forces D3D11 either — engine default applies).
+        assert!(!ultra.contains_key("FFlagDebugGraphicsPreferVulkan"));
+        assert!(!ultra.contains_key("FFlagDebugGraphicsPreferOpenGL"));
+        assert!(!ultra.contains_key("FFlagDebugGraphicsPreferD3D11"));
     }
 
     #[test]

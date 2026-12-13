@@ -83,6 +83,29 @@ mod tests {
     }
 
     #[test]
+    fn legacy_igpu_lighting_is_not_crushed() {
+        // Regression guard (user POV screenshot, 2026-12-13): the old
+        // Legacy setup forced Voxel lighting and paused the voxelizer,
+        // which made indoor scenes nearly black compared to stock.
+        let flags = legacy_igpu_flags();
+        assert!(!flags.contains_key("DFFlagDebugRenderForceTechnologyVoxel"));
+        assert!(!flags.contains_key("DFFlagDebugPauseVoxelizer"));
+        assert!(!flags.contains_key("FFlagNewLightAttenuation"));
+        assert_eq!(
+            flags.get("FIntRenderShadowIntensity"),
+            Some(&Value::String("30".to_string()))
+        );
+        assert_eq!(
+            flags.get("FIntRenderLocalLightUpdatesMax"),
+            Some(&Value::String("8".to_string()))
+        );
+        assert_eq!(
+            flags.get("FIntRenderLocalLightUpdatesMin"),
+            Some(&Value::String("6".to_string()))
+        );
+    }
+
+    #[test]
     fn legacy_igpu_uses_lowest_lod_and_render_scale() {
         let flags = legacy_igpu_flags();
         assert_eq!(
@@ -97,9 +120,9 @@ mod tests {
             flags.get("DFIntCSGLevelOfDetailSwitchingDistanceL34"),
             Some(&Value::String("0".to_string()))
         );
-        assert_eq!(
-            flags.get("FFlagDisablePostFx"),
-            Some(&Value::String("True".to_string()))
+        assert!(
+            !flags.contains_key("FFlagDisablePostFx"),
+            "post-FX stay enabled so exposure/tonemapping is not crushed"
         );
     }
 }

@@ -5,16 +5,16 @@
 //! settings is to stop paying for runtime lighting work that the
 //! baked/voxel data already provides:
 //!
-//! - Pause the voxelizer (`DFFlagDebugPauseVoxelizer`): the expensive
-//!   per-frame voxelisation pass that regenerates baked ambient data
-//!   is skipped entirely.
-//! - Force the cheapest lighting technology (`Voxel`, phase 1) via
-//!   `DFFlagDebugRenderForceTechnologyVoxel`, avoiding Future/Unified
-//!   lighting passes and their shadow maps.
-//! - Shadow intensity 0 + post-FX disabled: no dynamic shadow-map
-//!   pass, no bloom/colour-grading chain to evaluate per frame.
-//! - Local light updates throttled to the minimum (1/1) with zero
-//!   fade-in time: point lights stop re-evaluating every frame.
+//! - The engine's lighting technology and voxelizer are left alone:
+//!   forcing Voxel technology (`DFFlagDebugRenderForceTechnologyVoxel`)
+//!   or pausing the voxelizer (`DFFlagDebugPauseVoxelizer`) made
+//!   indoor scenes nearly black in user testing (2026-12-13), because
+//!   the game was authored for the default technology's ambient.
+//! - Shadow intensity lowered to 30 (not 0) + post-FX disabled: a much
+//!   cheaper shadow pass without flattening the scene to black.
+//! - Local light updates throttled moderately (8/6) with zero
+//!   fade-in time: point lights re-evaluate far less often than
+//!   stock, but still light the scene.
 //! - Texture compositing jobs off (other players' avatar textures are
 //!   not composited live), terrain slice size at the low end, and
 //!   the texture-manager mips skipped aggressively (Ultra-Low tier
@@ -28,14 +28,10 @@
 
 pub fn flags() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("DFFlagDebugPauseVoxelizer", "True"),
         ("FFlagDebugSkyGray", "True"),
-        ("FFlagDisablePostFx", "True"),
-        ("FIntRenderShadowIntensity", "0"),
-        ("DFFlagDebugRenderForceTechnologyVoxel", "True"),
-        ("FFlagNewLightAttenuation", "True"),
-        ("FIntRenderLocalLightUpdatesMax", "1"),
-        ("FIntRenderLocalLightUpdatesMin", "1"),
+        ("FIntRenderShadowIntensity", "30"),
+        ("FIntRenderLocalLightUpdatesMax", "8"),
+        ("FIntRenderLocalLightUpdatesMin", "6"),
         ("FIntRenderLocalLightFadeInMs", "0"),
         ("FIntTerrainArraySliceSize", "4"),
         ("DFIntTextureCompositorActiveJobs", "0"),

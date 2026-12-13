@@ -40,7 +40,7 @@
 </svg>
 
 <div class="bg" aria-hidden="true">
-  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="blob b1"></div><div class="blob b2"></div>
   <div class="bg-grid"></div><div class="bg-vignette"></div>
 </div>
 
@@ -49,7 +49,7 @@
     <div class="tb-left">
       <img class="tb-logo" src="assets/logo.png" alt="Obsi Client">
       <span class="tb-name"><span class="grad-text">Obsi</span> <span class="tb-client">Client</span></span>
-      <span class="tb-version" id="tbVersion">v0.11.2</span>
+      <span class="tb-version" id="tbVersion">v0.11.5</span>
     </div>
     <div class="tb-controls">
       <button class="tb-btn" id="btnMin" aria-label="Minimalkan"><svg><use href="#i-minus"/></svg></button>
@@ -79,7 +79,7 @@
       <div class="sidebar-foot">
         <div class="backend-chip" id="backendChip"><span class="dot dot-warn"></span><span id="backendChipText">Memuat…</span></div>
         <div class="foot-line" id="footStrap">Roblox: —</div>
-        <div class="foot-line faint">Obsi Client 0.11.2 · Tauri 2 + Rust</div>
+        <div class="foot-line faint">Obsi Client 0.11.5 · Tauri 2 + Rust</div>
       </div>
     </aside>
 
@@ -215,6 +215,8 @@
               <option value="opengl">Paksa OpenGL</option>
             </select>
           </div>
+          <div class="faint small" id="gpuInfoText"></div>
+          <button class="btn-ghost hidden" id="btnApplyUltraLow" type="button">Pakai Ultra Low Spec</button>
         </div>
 
         <div class="glass-panel settings-panel">
@@ -240,7 +242,7 @@
         <div class="glass-panel settings-panel about-panel">
           <img class="about-logo" src="assets/logo.png" alt="Obsi Client">
           <div>
-            <h3>Obsi Client <span class="faint" id="aboutVersion">0.11.2</span></h3>
+            <h3>Obsi Client <span class="faint" id="aboutVersion">0.11.5</span></h3>
             <p class="dim">Launcher Roblox Optimized menggunakan Pemrograman Rust.</p>
             <p class="dim">Obsi Client Membantu Laptop/PC dengan Spesifikasi Low-End (kentang)<br>dibuat oleh dil</p>
             <p class="note">Obsi Client adalah proyek independen dan tidak terafiliasi dengan Roblox Corporation.</p>
