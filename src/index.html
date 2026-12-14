@@ -44,7 +44,9 @@
 <div class="app">
   <header class="titlebar" data-tauri-drag-region>
     <div class="tb-left">
-      <span class="tb-version" id="tbVersion">v0.11.5</span>
+      <img class="tb-logo" src="assets/logo.png" alt="" />
+      <span class="tb-version" id="tbVersion">v0.11.6</span>
+      <span class="tb-tag">Rust engine</span>
     </div>
     <div class="tb-controls">
       <button class="tb-btn" id="btnMin" aria-label="Minimalkan"><svg><use href="#i-minus"/></svg></button>
@@ -83,6 +85,7 @@
       <!-- ===================== HOME ===================== -->
       <section class="page active" id="page-home" aria-label="Beranda">
         <div class="page-head">
+          <span class="eyebrow">Ringkasan</span>
           <h1 class="text-anim">Beranda</h1>
           <p>Launch Roblox dengan profil performa dan region.</p>
         </div>
@@ -108,7 +111,7 @@
       <!-- ===================== GAMES ===================== -->
       <section class="page" id="page-games" aria-label="Game dan profil">
         <div class="page-head row-head">
-          <div><h1 class="text-anim">Game &amp; Profil</h1><p>Profil performa dan region tersimpan terpisah untuk tiap game.</p></div>
+          <div><span class="eyebrow">Koleksi</span><h1 class="text-anim">Game &amp; Profil</h1><p>Profil performa dan region tersimpan terpisah untuk tiap game.</p></div>
           <button class="btn-primary" id="btnAddGame"><svg><use href="#i-plus"/></svg><span>Tambah Game</span></button>
         </div>
         <input class="input search-input" id="gameSearch" type="search" placeholder="Cari game…" aria-label="Cari game" />
@@ -123,7 +126,7 @@
       <!-- ===================== REGION ===================== -->
       <section class="page" id="page-region" aria-label="Region">
         <div class="page-head row-head">
-          <div><h1 class="text-anim">Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
+          <div><span class="eyebrow">Koneksi</span><h1 class="text-anim">Region</h1><p>Pilih region favorit per game. Roblox tidak menyediakan API region resmi, jadi angka ping hanya estimasi.</p></div>
           <button class="btn-ghost" id="btnPingAll"><svg><use href="#i-zap"/></svg><span>Perbarui Estimasi</span></button>
         </div>
         <div class="glass-panel region-context">
@@ -137,7 +140,7 @@
 
       <!-- ===================== CLEANER ===================== -->
       <section class="page" id="page-cleaner" aria-label="Pembersih cache">
-        <div class="page-head"><h1 class="text-anim">Pembersih Cache</h1><p>Pratinjau dulu, baru dibersihkan. Folder game dan config penting tidak disentuh.</p></div>
+        <div class="page-head"><span class="eyebrow">Perawatan</span><h1 class="text-anim">Pembersih Cache</h1><p>Pratinjau dulu, baru dibersihkan. Folder game dan config penting tidak disentuh.</p></div>
         <div class="glass-panel clean-summary">
           <div class="clean-totals">
             <div><span class="clean-num" id="cleanSelectedSize">0 MB</span><span class="clean-lbl">Terpilih dibersihkan</span></div>
@@ -159,7 +162,7 @@
 
       <!-- ===================== SETTINGS ===================== -->
       <section class="page" id="page-settings" aria-label="Setting 4play">
-        <div class="page-head"><h1 class="text-anim">Setting 4play</h1><p>Font, preferensi launcher, dan info instalasi. Perubahan tersimpan otomatis.</p></div>
+        <div class="page-head"><span class="eyebrow">Preferensi</span><h1 class="text-anim">Setting 4play</h1><p>Font, preferensi launcher, dan info instalasi. Perubahan tersimpan otomatis.</p></div>
 
         <div class="glass-panel settings-panel stagger">
           <h3>Tampilan &amp; Font</h3>
@@ -231,7 +234,7 @@
         <div class="glass-panel settings-panel about-panel stagger">
           <img class="about-logo" src="assets/logo.png" alt="ObsiLite">
           <div>
-            <h3>ObsiLite <span class="faint" id="aboutVersion">0.11.5</span></h3>
+            <h3>ObsiLite <span class="faint" id="aboutVersion">0.11.6</span></h3>
             <p class="dim">Launcher Roblox Optimized menggunakan Pemrograman Rust.</p>
             <p class="dim">ObsiLite membantu laptop/PC dengan spesifikasi low-end (kentang), dibuat oleh dil.</p>
             <p class="note">ObsiLite adalah proyek independen dan tidak terafiliasi dengan Roblox Corporation.</p>

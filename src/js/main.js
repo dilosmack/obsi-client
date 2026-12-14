@@ -126,7 +126,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'ObsiLite', version: '0.11.5' };
+    case 'get_app_info': return { name: 'ObsiLite', version: '0.11.6' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -236,7 +236,7 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'ObsiLite', version: '0.11.5' },
+  appInfo: { name: 'ObsiLite', version: '0.11.6' },
   gpuInfo: null,
   _gpuAutoApplied: false,
 };
@@ -306,37 +306,6 @@ function openConfirm(title, text, confirmLabel, cb, danger = false) {
 function closeConfirm() { $('modalBackdrop').classList.add('hidden'); confirmCb = null; releaseFocus(); }
 
 /* ---------------- router ---------------- */
-function animateHeadingText(scopeEl) {
-  if (!scopeEl || document.body.classList.contains('gpu-paused')) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const headings = [];
-  if (/^(H1|H2)$/.test(scopeEl.tagName || '') && scopeEl.classList?.contains('text-anim')) headings.push(scopeEl);
-  scopeEl.querySelectorAll?.('h1.text-anim, h2.text-anim').forEach((h) => headings.push(h));
-  headings.forEach((heading) => {
-    if (heading.dataset.taDone) return;
-    if (heading.querySelector('.ta-word')) {
-      if (!heading.hasAttribute('aria-label')) heading.setAttribute('aria-label', heading.textContent.trim().replace(/\s+/g, ' '));
-      heading.dataset.taDone = '1';
-      return;
-    }
-    const originalText = heading.textContent.trim().replace(/\s+/g, ' ');
-    if (!originalText) return;
-    const words = originalText.split(' ');
-    heading.setAttribute('aria-label', originalText);
-    heading.textContent = '';
-    words.forEach((word, i) => {
-      const span = document.createElement('span');
-      span.className = 'ta-word';
-      span.style.setProperty('--i', String(i));
-      span.setAttribute('aria-hidden', 'true');
-      span.textContent = word;
-      heading.appendChild(span);
-      if (i < words.length - 1) heading.appendChild(document.createTextNode(' '));
-    });
-    heading.dataset.taDone = '1';
-  });
-}
-
 function showPage(page) {
   document.querySelectorAll('.nav-btn').forEach((b) => {
     const on = b.dataset.page === page;
@@ -345,11 +314,16 @@ function showPage(page) {
   });
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${page}`));
   $('contentScroll').scrollTop = 0;
-  if (page === 'cleaner' && !state.cacheItems.length) scanCache(false);
-  if (page === 'region') renderRegions();
-  if (page === 'games') renderGames();
-  if (page === 'settings') { renderInstallInfo(); refreshPowerStatus(); loadGpuInfo(); }
-  animateHeadingText(document.getElementById(`page-${page}`));
+  const runHooks = () => {
+    const pageEl = document.getElementById(`page-${page}`);
+    if (!pageEl || !pageEl.classList.contains('active')) return;
+    if (page === 'cleaner' && !state.cacheItems.length) scanCache(false);
+    if (page === 'region') renderRegions();
+    if (page === 'games') renderGames();
+    if (page === 'settings') { renderInstallInfo(); refreshPowerStatus(); loadGpuInfo(); }
+  };
+  if (page === 'home') runHooks();
+  else requestAnimationFrame(() => setTimeout(runHooks, 0));
 }
 
 /* ---------------- home ---------------- */
@@ -441,8 +415,12 @@ function scrollGameDetailIntoView() {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
+let gamesRenderKey = '';
 function renderGames() {
   const q = ($('gameSearch').value || '').trim().toLowerCase();
+  const key = [q, state.detailGameId, state.selectedGameId,
+    state.games.map((g) => `${g.id}:${g.name}:${g.placeId}:${g.profile}:${g.regionId}:${g.isPreset ? 1 : 0}`).join('|')].join('#');
+  if (key === gamesRenderKey) return;
   const list = state.games.filter((g) => g.name.toLowerCase().includes(q) || String(g.placeId || '').includes(q));
   $('gamesEmpty').classList.toggle('hidden', list.length > 0);
   $('gamesGrid').innerHTML = list.map((g) => {
@@ -476,6 +454,7 @@ function renderGames() {
   (async () => {
     for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(hydrateArt));
   })();
+  gamesRenderKey = key;
 }
 
 const artCache = new Map();
@@ -618,7 +597,17 @@ function renderRegionContext() {
     ? list.map((g) => `<button type="button" class="game-chip ${g.id === state.regionContextGameId ? 'sel' : ''}" data-gameid="${esc(g.id)}">${esc(g.name)}</button>`).join('')
     : '<span class="region-none">Tidak ada game yang cocok.</span>';
 }
+let regionsRenderKey = '';
 function renderRegions() {
+  if (!state.regionContextGameId || !state.games.some((g) => g.id === state.regionContextGameId)) {
+    state.regionContextGameId = state.games.some((g) => g.id === state.selectedGameId) ? state.selectedGameId : state.games[0]?.id || null;
+  }
+  const q = ($('regionGameSearch').value || '').trim().toLowerCase();
+  const key = [q, state.regionContextGameId, state.settings.defaultRegionId,
+    state.games.map((g) => `${g.id}:${g.name}:${g.regionId}`).join('|'),
+    state.regions.map((r) => `${r.id}:${r.pingMs}`).join('|')].join('#');
+  if (key === regionsRenderKey) return;
+  regionsRenderKey = key;
   renderRegionContext();
   const gid = state.regionContextGameId;
   const game = state.games.find((g) => g.id === gid);
@@ -778,10 +767,15 @@ async function importFontFile(file) {
     toast(`Font "${saved.fileName}" diterapkan.`, 'ok');
   } catch (e) { toastErr(e); }
 }
+let installInfoKey = '';
 function renderInstallInfo() {
   const s = state.status;
   const el = $('installInfo');
   if (!s) { el.innerHTML = '<p class="dim">Memuat…</p>'; return; }
+  const key = [s.roblox?.ownInstalled ? 1 : 0, s.roblox?.ownVersion || '', s.roblox?.ownPath || '',
+    s.roblox?.playerExe || '', state.appInfo.version].join('#');
+  if (key === installInfoKey) return;
+  installInfoKey = key;
   const ownInstalled = !!s.roblox?.ownInstalled;
   const ownVersion = s.roblox?.ownVersion || '';
   const ownPath = s.roblox?.ownPath || '';
