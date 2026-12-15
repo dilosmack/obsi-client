@@ -16,24 +16,30 @@ use std::time::{SystemTime, UNIX_EPOCH};
 // ---------------------------------------------------------------------------
 
 /// Replace `dest` with the already-written `tmp` file WITHOUT deleting
-/// the destination first (Windows `move /Y`), so a crash cannot lose
-/// both copies. On failure the tmp file is left in place for recovery.
+/// the destination first, so a crash cannot lose both copies. Uses the
+/// Win32 `MoveFileExW` API directly (same-volume tmp/dest pairs) instead
+/// of shelling out to `cmd /C move`, so paths containing shell
+/// metacharacters (`&`, `|`, ...) can never be reinterpreted by a shell.
+/// On failure the tmp file is left in place for recovery.
 pub(crate) fn replace_file(tmp: &Path, dest: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
-        let status = std::process::Command::new("cmd")
-            .args(["/C", "move", "/Y"])
-            .arg(tmp)
-            .arg(dest)
-            .status()?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err(std::io::Error::new(
-                std::io::ErrorKind::Other,
-                format!("move gagal (exit {:?})", status.code()),
-            ))
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING};
+
+        fn wide(p: &Path) -> Vec<u16> {
+            p.as_os_str()
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
         }
+        let tmp_w = wide(tmp);
+        let dest_w = wide(dest);
+        let ok = unsafe { MoveFileExW(tmp_w.as_ptr(), dest_w.as_ptr(), MOVEFILE_REPLACE_EXISTING) };
+        if ok == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
     }
     #[cfg(not(windows))]
     {
@@ -1327,6 +1333,13 @@ pub fn save_custom_font(
     let ext_l = ext.trim().to_lowercase();
     if ext_l != "ttf" && ext_l != "otf" {
         return Err("Hanya file .ttf atau .otf yang didukung.".to_string());
+    }
+    // Reject oversized payloads BEFORE decoding: base64 expands ~4/3x, so
+    // anything meaningfully larger than the encoded form of the byte cap
+    // cannot be a legitimate font and must not allocate first.
+    let max_b64_chars = MAX_CUSTOM_FONT_BYTES.div_ceil(3) * 4;
+    if data_base64.len() > max_b64_chars + 1024 {
+        return Err("Ukuran font melebihi batas 10 MB.".to_string());
     }
     let data = b64_decode(&data_base64)?;
     if data.is_empty() {

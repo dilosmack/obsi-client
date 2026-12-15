@@ -90,6 +90,7 @@ pub struct ManifestPackage {
     pub name: String,
     pub md5: String,
     pub packed_size: u64,
+    pub unpacked_size: u64,
 }
 
 fn http_agent() -> ureq::Agent {
@@ -169,18 +170,28 @@ fn parse_manifest(text: &str) -> Result<Vec<ManifestPackage>, String> {
     let mut packages = Vec::with_capacity(rest.len() / 4);
     for chunk in rest.chunks(4) {
         let name = chunk[0].to_string();
+        // Package names become URL paths and temp file names: accept only
+        // plain file names, never path separators or control characters.
+        if name.is_empty()
+            || name.contains(['/', '\\'])
+            || name.chars().any(|c| c.is_control())
+        {
+            return Err(format!(
+                "Manifest korup: nama paket tidak valid ({name:?})."
+            ));
+        }
         let md5_hex = chunk[1].to_lowercase();
         let parse_u64 = |s: &str, what: &str| -> Result<u64, String> {
             s.parse::<u64>()
                 .map_err(|_| format!("Manifest korup: {what} untuk paket {name} bukan angka ({s:?})."))
         };
         let packed_size = parse_u64(chunk[2], "packedSize")?;
-        // unpackedSize is validated but not needed for download/extract.
-        let _ = parse_u64(chunk[3], "unpackedSize")?;
+        let unpacked_size = parse_u64(chunk[3], "unpackedSize")?;
         packages.push(ManifestPackage {
             name,
             md5: md5_hex,
             packed_size,
+            unpacked_size,
         });
     }
     Ok(packages)
@@ -354,7 +365,12 @@ fn safe_entry_path(entry_name: &str, enclosed: Option<PathBuf>) -> Option<PathBu
     Some(path.to_path_buf())
 }
 
-fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Result<(), String> {
+fn extract_package(
+    zip_path: &Path,
+    dest_dir: &Path,
+    extract_root: &str,
+    expected_unpacked: u64,
+) -> Result<(), String> {
     let file = std::fs::File::open(zip_path)
         .map_err(|e| format!("Membuka paket {} gagal: {e}", zip_path.display()))?;
     let mut archive = zip::ZipArchive::new(file)
@@ -363,6 +379,13 @@ fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Resu
     std::fs::create_dir_all(&root)
         .map_err(|e| format!("Membuat folder {} gagal: {e}", root.display()))?;
     let mut rejected_files: u64 = 0;
+    // Zip-bomb guard: total extracted bytes must stay near the manifest's
+    // unpackedSize (small slack for entry-count variance). A package whose
+    // MD5 matched but which inflates far beyond the manifest is rejected.
+    let extract_limit = expected_unpacked
+        .saturating_add(1 << 20)
+        .saturating_add(expected_unpacked / 10);
+    let mut extracted_total: u64 = 0;
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
@@ -383,6 +406,20 @@ fn extract_package(zip_path: &Path, dest_dir: &Path, extract_root: &str) -> Resu
             std::fs::create_dir_all(&out_path)
                 .map_err(|e| format!("Membuat folder {} gagal: {e}", out_path.display()))?;
             continue;
+        }
+        // Never materialize symlink entries: Roblox packages contain only
+        // regular files/directories, and a link entry could point later
+        // writes outside the version folder.
+        if entry.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000) {
+            rejected_files += 1;
+            continue;
+        }
+        extracted_total = extracted_total.saturating_add(entry.size());
+        if extracted_total > extract_limit {
+            return Err(format!(
+                "Ekstraksi {} melebihi unpackedSize manifest; instalasi dianggap gagal.",
+                zip_path.display()
+            ));
         }
         if let Some(parent) = out_path.parent() {
             std::fs::create_dir_all(parent)
@@ -441,6 +478,13 @@ fn download_package<F: Fn(&LaunchProgress)>(
                     }
                     ctx.consume(&buf[..n]);
                     received += n as u64;
+                    if pkg.packed_size > 0 && received > pkg.packed_size {
+                        stream_err = Some(format!(
+                            "Unduhan {} melebihi packedSize manifest.",
+                            pkg.name
+                        ));
+                        break;
+                    }
                     let pct = percent_of(base_packed + received, total_packed);
                     if pct != last_pct {
                         last_pct = pct;
@@ -564,7 +608,7 @@ fn ensure_inner<F: Fn(&LaunchProgress)>(progress: &F) -> Result<PathBuf, String>
             format!("Mengekstrak {} ({}/{})...", pkg.name, idx + 1, total),
         ));
         let extract_root = extract_root_for(&pkg.name);
-        extract_package(&tmp_zip, &dest_dir, extract_root)?;
+        extract_package(&tmp_zip, &dest_dir, extract_root, pkg.unpacked_size)?;
         // This package is fully installed; its temp zip is no longer needed.
         let _ = std::fs::remove_file(&tmp_zip);
         done_packed += pkg.packed_size;

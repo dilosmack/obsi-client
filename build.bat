@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo === Obsi Client build (Tauri 2 + Rust, MSVC release) ===
+echo === ObsiLite build (Tauri 2 + Rust, MSVC release) ===
 REM Avoid spaces-in-path issues with resource compilers:
 if not defined CARGO_TARGET_DIR set "CARGO_TARGET_DIR=%TEMP%\ObsiClient-target"
 echo CARGO_TARGET_DIR=%CARGO_TARGET_DIR%
@@ -17,7 +17,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist dist mkdir dist
-copy /Y "%CARGO_TARGET_DIR%\release\obsiclient.exe" "dist\ObsiClient.exe" >nul
+copy /Y "%CARGO_TARGET_DIR%\release\obsiclient.exe" "dist\ObsiLite.exe" >nul
 echo.
-echo SELESAI: dist\ObsiClient.exe
+echo SELESAI: dist\ObsiLite.exe
 pause

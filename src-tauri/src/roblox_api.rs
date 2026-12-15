@@ -125,7 +125,29 @@ fn ready_thumb(t: Thumb) -> Option<String> {
     }
 }
 
+/// Only fetch thumbnails from Roblox-operated HTTPS hosts. The URL comes
+/// from an API response body, so a compromised/mitm'd response (or a
+/// redirect to one) must never turn the launcher into an SSRF client
+/// against localhost/LAN addresses.
+fn is_allowed_image_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return false;
+    }
+    let host = authority.split(':').next().unwrap_or("").to_ascii_lowercase();
+    host == "rbxcdn.com"
+        || host.ends_with(".rbxcdn.com")
+        || host == "roblox.com"
+        || host.ends_with(".roblox.com")
+}
+
 fn image_data_url(url: &str) -> Option<String> {
+    if !is_allowed_image_url(url) {
+        return None;
+    }
     let bytes = get_bytes(url).ok()?;
     let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
         "image/png"
@@ -256,4 +278,30 @@ pub async fn get_game_info(place_id: String) -> Result<GameInfo, String> {
     tauri::async_runtime::spawn_blocking(move || fetch_game_info(&place_id))
         .await
         .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_allowed_image_url;
+
+    #[test]
+    fn allows_roblox_cdn_thumbnail_hosts() {
+        assert!(is_allowed_image_url(
+            "https://tr.rbxcdn.com/180DAY-abc/GameImage.png"
+        ));
+        assert!(is_allowed_image_url(
+            "https://images.rbxcdn.com:443/icon.png?x=1"
+        ));
+        assert!(is_allowed_image_url("https://www.roblox.com/thumb.png"));
+    }
+
+    #[test]
+    fn rejects_non_roblox_or_unsafe_image_urls() {
+        assert!(!is_allowed_image_url("http://tr.rbxcdn.com/x.png"));
+        assert!(!is_allowed_image_url("https://evil-rbxcdn.com/x.png"));
+        assert!(!is_allowed_image_url("https://rbxcdn.com.evil.com/x.png"));
+        assert!(!is_allowed_image_url("https://user@tr.rbxcdn.com/x.png"));
+        assert!(!is_allowed_image_url("https://127.0.0.1/admin"));
+        assert!(!is_allowed_image_url("https://192.168.1.1/x.png"));
+    }
 }
