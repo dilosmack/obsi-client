@@ -17,6 +17,9 @@
 //!   local-light updates, while leaving the engine's lighting
 //!   technology, voxelizer and post-FX untouched (pausing/crushing
 //!   those made scenes nearly black in user testing).
+//! - [`particles`] — FRM particle budget/scalability caps and
+//!   throttled non-visible emitter updates for CPU-bound scenes
+//!   with many emitters/players.
 //! - [`lifecycle`] — launcher-side GPU release: while a game session
 //!   runs, the frontend is told to drop its own GPU-heavy effects
 //!   (backdrop blur, animations) so the iGPU belongs to Roblox.
@@ -28,6 +31,7 @@ pub mod culling;
 pub mod lifecycle;
 pub mod lighting;
 pub mod lod;
+pub mod particles;
 
 use serde_json::{Map, Value};
 
@@ -45,6 +49,7 @@ pub fn legacy_igpu_flags() -> Map<String, Value> {
     cmd.extend(culling::flags());
     cmd.extend(lod::flags());
     cmd.extend(lighting::flags());
+    cmd.extend(particles::flags());
     // Shared by every preset.
     cmd.push(("FFlagHandleAltEnterFullscreenManually", "False"));
     crate::fastflags::validate(&to_map(&cmd)).flags
@@ -62,6 +67,7 @@ mod tests {
         cmd.extend(culling::flags());
         cmd.extend(lod::flags());
         cmd.extend(lighting::flags());
+        cmd.extend(particles::flags());
         cmd.push(("FFlagHandleAltEnterFullscreenManually", "False"));
         let result = crate::fastflags::validate(&to_map(&cmd));
         assert!(

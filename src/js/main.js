@@ -14,10 +14,10 @@ const PROFILES = [
   { id: 'legacy-igpu', label: 'Legacy Spec', desc: 'Intel HD 4000 — render 240p, efek dipangkas maksimal.' },
 ];
 const PROFILE_FLAGS = {
-  'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "150", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "300", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "750", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "50", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFIntTextureCompositorActiveJobs": "0", "FIntRenderLocalLightUpdatesMax": "6", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntMaxFrameBufferSize": "4", "FIntDebugTextureManagerSkipMips": "2", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "4", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FIntDebugTextureManagerSkipMips": "2", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'ultra-low': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "230", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "0", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False" },
-  'legacy-igpu': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "4", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False" },
+  'balanced': { "DFIntDebugFRMQualityLevelOverride": "6", "FIntRomarkStartWithGraphicQualityLevel": "5", "DFIntDebugDynamicRenderKiloPixels": "922", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "2", "FIntDebugForceMSAASamples": "2", "DFIntCSGLevelOfDetailSwitchingDistance": "150", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "300", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "500", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "750", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "50", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "DFIntTextureCompositorActiveJobs": "0", "FIntRenderLocalLightUpdatesMax": "6", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntMaxFrameBufferSize": "4", "FIntDebugTextureManagerSkipMips": "2", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False", "DFFlagFRMParticleDrawDistanceFade": "True", "DFFlagFRMParticleScalabilityImprovements": "True", "DFFlagFRMUseParticleCountBudget": "True", "DFFlagFRMUseGlobalParticleCountBudget": "True", "FFlagRenderParticlesCapNonVisibleEmission": "True", "DFIntParticlesFramesBetweenNonVisibleUpdates": "2", "DFIntParticleScalabilityDist1": "80", "DFIntParticleScalabilityDist2": "200", "DFIntParticleScalabilityMinMultNearHundredths": "100", "DFIntParticleScalabilityMinMultMidHundredths": "70", "DFIntParticleScalabilityMinMultFarHundredths": "40", "DFIntFRMParticleBudgetMaxLerp": "75", "DFIntFRMParticleBudgetMinLerp": "50", "DFIntFRMGlobalParticleBudgetMaxLerp": "75", "DFIntFRMGlobalParticleBudgetMinLerp": "50" },
+  'competitive': { "DFIntDebugFRMQualityLevelOverride": "3", "FIntRomarkStartWithGraphicQualityLevel": "2", "DFIntDebugDynamicRenderKiloPixels": "410", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "1", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "25", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "50", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "100", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "200", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "4", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntMaxFrameBufferSize": "4", "FIntDebugTextureManagerSkipMips": "2", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False", "DFFlagFRMParticleDrawDistanceFade": "True", "DFFlagFRMParticleScalabilityImprovements": "True", "DFFlagFRMUseParticleCountBudget": "True", "DFFlagFRMUseGlobalParticleCountBudget": "True", "FFlagRenderParticlesCapNonVisibleEmission": "True", "DFIntParticlesFramesBetweenNonVisibleUpdates": "4", "DFIntParticleScalabilityDist1": "50", "DFIntParticleScalabilityDist2": "140", "DFIntParticleScalabilityMinMultNearHundredths": "90", "DFIntParticleScalabilityMinMultMidHundredths": "50", "DFIntParticleScalabilityMinMultFarHundredths": "25", "DFIntFRMParticleBudgetMaxLerp": "50", "DFIntFRMParticleBudgetMinLerp": "30", "DFIntFRMGlobalParticleBudgetMaxLerp": "50", "DFIntFRMGlobalParticleBudgetMinLerp": "30" },
+  'ultra-low': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "230", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FFlagDisablePostFx": "True", "FIntRenderShadowIntensity": "0", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "1", "FIntRenderLocalLightUpdatesMin": "0", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "DFFlagDisableDPIScale": "True", "FFlagHandleAltEnterFullscreenManually": "False", "DFFlagFRMParticleDrawDistanceFade": "True", "DFFlagFRMParticleScalabilityImprovements": "True", "DFFlagFRMUseParticleCountBudget": "True", "DFFlagFRMUseGlobalParticleCountBudget": "True", "FFlagRenderParticlesCapNonVisibleEmission": "True", "DFIntParticlesFramesBetweenNonVisibleUpdates": "8", "DFIntParticleScalabilityDist1": "30", "DFIntParticleScalabilityDist2": "90", "DFIntParticleScalabilityMinMultNearHundredths": "70", "DFIntParticleScalabilityMinMultMidHundredths": "30", "DFIntParticleScalabilityMinMultFarHundredths": "10", "DFIntFRMParticleBudgetMaxLerp": "25", "DFIntFRMParticleBudgetMinLerp": "10", "DFIntFRMGlobalParticleBudgetMaxLerp": "25", "DFIntFRMGlobalParticleBudgetMinLerp": "10" },
+  'legacy-igpu': { "FFlagDebugGraphicsPreferD3D11": "True", "DFIntDebugFRMQualityLevelOverride": "1", "FIntRomarkStartWithGraphicQualityLevel": "1", "DFIntDebugDynamicRenderKiloPixels": "102", "DFFlagTextureQualityOverrideEnabled": "True", "DFIntTextureQualityOverride": "0", "FIntDebugForceMSAASamples": "1", "DFIntCSGLevelOfDetailSwitchingDistance": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL12": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL23": "0", "DFIntCSGLevelOfDetailSwitchingDistanceL34": "0", "FIntFRMMinGrassDistance": "0", "FIntFRMMaxGrassDistance": "0", "FIntGrassMovementReducedMotionFactor": "0", "FIntRenderGrassDetailStrands": "0", "FFlagDebugSkyGray": "True", "FIntRenderShadowIntensity": "30", "FFlagFastGPULightCulling3": "True", "FFlagDebugForceFSMCPULightCulling": "True", "FIntRenderLocalLightUpdatesMax": "4", "FIntRenderLocalLightUpdatesMin": "2", "FIntRenderLocalLightFadeInMs": "0", "FIntTerrainArraySliceSize": "4", "DFIntTextureCompositorActiveJobs": "0", "DFIntPerformanceControlTextureQualityBestUtility": "-1", "FIntDebugTextureManagerSkipMips": "8", "DFIntMaxFrameBufferSize": "4", "FFlagMovePrerender": "True", "FFlagDebugCheckRenderThreading": "True", "FFlagRenderDebugCheckThreading2": "True", "FIntRobloxGuiBlurIntensity": "0", "FFlagHandleAltEnterFullscreenManually": "False", "DFFlagFRMParticleDrawDistanceFade": "True", "DFFlagFRMParticleScalabilityImprovements": "True", "DFFlagFRMUseParticleCountBudget": "True", "DFFlagFRMUseGlobalParticleCountBudget": "True", "FFlagRenderParticlesCapNonVisibleEmission": "True", "DFIntParticlesFramesBetweenNonVisibleUpdates": "8", "DFIntParticleScalabilityDist1": "30", "DFIntParticleScalabilityDist2": "90", "DFIntParticleScalabilityMinMultNearHundredths": "70", "DFIntParticleScalabilityMinMultMidHundredths": "30", "DFIntParticleScalabilityMinMultFarHundredths": "10", "DFIntFRMParticleBudgetMaxLerp": "25", "DFIntFRMParticleBudgetMinLerp": "10", "DFIntFRMGlobalParticleBudgetMaxLerp": "25", "DFIntFRMGlobalParticleBudgetMinLerp": "10" },
 };
 /* Legacy profile ids (mock only; Tauri backend normalizes via serde aliases). */
 const PROFILE_ALIASES = { 'low': 'ultra-low', 'medium': 'balanced', 'high': 'balanced', 'ultra': 'competitive', 'fps-boost': 'competitive', 'legacy_igpu': 'legacy-igpu', 'hd4000': 'legacy-igpu', 'igpu': 'legacy-igpu' };
@@ -126,7 +126,7 @@ async function mockBackend(cmd, args = {}) {
         },
         runningPlayers: 0, platform: 'windows',
       };
-    case 'get_app_info': return { name: 'ObsiLite', version: '0.11.6' };
+    case 'get_app_info': return { name: 'ObsiLite', version: '0.11.7' };
     case 'list_games': return store.games;
     case 'get_settings': return store.settings;
     case 'get_selected_game_id': return store.selectedGameId;
@@ -218,6 +218,8 @@ async function mockBackend(cmd, args = {}) {
     case 'get_custom_font': return null;
     case 'delete_custom_font': return { ok: true };
     case 'open_path': return { ok: true };
+    case 'check_update': return { updateAvailable: false, currentVersion: '0.11.7', latestVersion: null, releaseName: null, releaseUrl: null, downloadUrl: null };
+    case 'open_update_download': return { ok: true };
     default: throw new Error(`Perintah tidak dikenal: ${cmd}`);
   }
 }
@@ -236,7 +238,7 @@ const state = {
   fpsCap: { fps: null, exists: false, backupExists: false },
   powerStatus: null,
   customFont: null, // {dataUrl, ext, fileName}
-  appInfo: { name: 'ObsiLite', version: '0.11.6' },
+  appInfo: { name: 'ObsiLite', version: '0.11.7' },
   gpuInfo: null,
   _gpuAutoApplied: false,
 };
@@ -279,6 +281,37 @@ function toast(msg, type = '') {
   setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 3600);
 }
 const toastErr = (e) => toast((e && e.message) || String(e), 'err');
+
+/* ---------------- update check ---------------- */
+const UPDATE_DISMISSED_KEY = 'obsi.update.dismissedVersion';
+let pendingUpdate = null;
+
+function showUpdateBanner(info) {
+  const title = $('updateBannerTitle');
+  if (title) title.textContent = `Update ObsiLite v${info.latestVersion} tersedia`;
+  const text = $('updateBannerText');
+  if (text) {
+    text.textContent = info.releaseName
+      ? `Rilis baru: ${info.releaseName}. Klik Download untuk membuka halaman rilis di GitHub.`
+      : 'Klik Download untuk membuka halaman rilis di GitHub.';
+  }
+  $('updateBanner')?.classList.remove('hidden');
+}
+
+async function checkForUpdates(manual = false) {
+  try {
+    const info = await invoke('check_update', { force: manual });
+    if (info && info.updateAvailable) {
+      pendingUpdate = info;
+      let dismissed = null;
+      try { dismissed = localStorage.getItem(UPDATE_DISMISSED_KEY); } catch (_) {}
+      if (manual || dismissed !== info.latestVersion) showUpdateBanner(info);
+      if (manual) toast(`Update ObsiLite v${info.latestVersion} tersedia.`, 'ok');
+    } else if (manual && info) {
+      toast(`ObsiLite v${info.currentVersion} sudah versi terbaru.`, 'ok');
+    }
+  } catch (e) { if (manual) toastErr(e); }
+}
 
 let confirmCb = null;
 let lastFocus = null;
@@ -904,6 +937,19 @@ function bindEvents() {
   $('btnMin').addEventListener('click', winAct('minimize', 'Minimalkan'));
   $('btnMax').addEventListener('click', winAct('toggleMaximize', 'Maksimalkan'));
 
+  /* update banner & manual check */
+  $('updateDownloadBtn')?.addEventListener('click', () => {
+    const url = pendingUpdate?.downloadUrl || pendingUpdate?.releaseUrl;
+    if (url) invoke('open_update_download', { url }).catch(toastErr);
+  });
+  $('updateDismissBtn')?.addEventListener('click', () => {
+    $('updateBanner')?.classList.add('hidden');
+    if (pendingUpdate?.latestVersion) {
+      try { localStorage.setItem(UPDATE_DISMISSED_KEY, pendingUpdate.latestVersion); } catch (_) {}
+    }
+  });
+  $('checkUpdateBtn')?.addEventListener('click', () => checkForUpdates(true));
+
   /* home */
   $('btnLaunchPlayer').addEventListener('click', launchRobloxPlayer);
   $('quickPlay').addEventListener('click', () => launchGame(activeGame()));
@@ -1125,4 +1171,5 @@ function bindEvents() {
   renderFpsPanel();
   renderInstallInfo();
   showPage('home');
+  setTimeout(() => checkForUpdates(false), 2500);
 })();

@@ -418,7 +418,7 @@ fn spawn_detached(exe: &Path, args: &[String]) -> Result<u32, String> {
     Ok(child.id())
 }
 
-fn open_url(url: &str) -> Result<(), String> {
+pub(crate) fn open_url(url: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         std::process::Command::new("explorer.exe")

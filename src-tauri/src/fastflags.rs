@@ -28,6 +28,14 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "FFlagMovePrerender",
     "FFlagDebugCheckRenderThreading",
     "FFlagRenderDebugCheckThreading2",
+    // Particle culling/budget (FRM): distance fade + count budgets +
+    // non-visible emission cap. Verified in the current client
+    // FVariables dump; see preset comments for per-tier values.
+    "DFFlagFRMParticleDrawDistanceFade",
+    "DFFlagFRMParticleScalabilityImprovements",
+    "DFFlagFRMUseParticleCountBudget",
+    "DFFlagFRMUseGlobalParticleCountBudget",
+    "FFlagRenderParticlesCapNonVisibleEmission",
     // Int
     "DFIntDebugFRMQualityLevelOverride",
     "DFIntTextureQualityOverride",
@@ -52,6 +60,16 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "FIntDebugTextureManagerSkipMips",
     "FIntRobloxGuiBlurIntensity",
     "DFIntMaxFrameBufferSize",
+    "DFIntParticlesFramesBetweenNonVisibleUpdates",
+    "DFIntParticleScalabilityDist1",
+    "DFIntParticleScalabilityDist2",
+    "DFIntParticleScalabilityMinMultNearHundredths",
+    "DFIntParticleScalabilityMinMultMidHundredths",
+    "DFIntParticleScalabilityMinMultFarHundredths",
+    "DFIntFRMParticleBudgetMaxLerp",
+    "DFIntFRMParticleBudgetMinLerp",
+    "DFIntFRMGlobalParticleBudgetMaxLerp",
+    "DFIntFRMGlobalParticleBudgetMinLerp",
 ];
 
 const BOOL_KEYS: &[&str] = &[
@@ -71,6 +89,11 @@ const BOOL_KEYS: &[&str] = &[
     "FFlagMovePrerender",
     "FFlagDebugCheckRenderThreading",
     "FFlagRenderDebugCheckThreading2",
+    "DFFlagFRMParticleDrawDistanceFade",
+    "DFFlagFRMParticleScalabilityImprovements",
+    "DFFlagFRMUseParticleCountBudget",
+    "DFFlagFRMUseGlobalParticleCountBudget",
+    "FFlagRenderParticlesCapNonVisibleEmission",
 ];
 
 const INT_KEYS: &[&str] = &[
@@ -97,6 +120,16 @@ const INT_KEYS: &[&str] = &[
     "FIntDebugTextureManagerSkipMips",
     "FIntRobloxGuiBlurIntensity",
     "DFIntMaxFrameBufferSize",
+    "DFIntParticlesFramesBetweenNonVisibleUpdates",
+    "DFIntParticleScalabilityDist1",
+    "DFIntParticleScalabilityDist2",
+    "DFIntParticleScalabilityMinMultNearHundredths",
+    "DFIntParticleScalabilityMinMultMidHundredths",
+    "DFIntParticleScalabilityMinMultFarHundredths",
+    "DFIntFRMParticleBudgetMaxLerp",
+    "DFIntFRMParticleBudgetMinLerp",
+    "DFIntFRMGlobalParticleBudgetMaxLerp",
+    "DFIntFRMGlobalParticleBudgetMinLerp",
 ];
 
 /// Graphics API keys in priority order: D3D11 > Vulkan > OpenGL.
@@ -155,6 +188,15 @@ fn int_in_range(key: &str, v: i64) -> bool {
         "DFIntPerformanceControlTextureQualityBestUtility" => (-10..=10).contains(&v),
         "FIntDebugTextureManagerSkipMips" => (-1..=16).contains(&v),
         "FIntDebugForceMSAASamples" => matches!(v, 1 | 2 | 4),
+        // Particle budget lerps are percentages (0..=100). Scalability
+        // multipliers are in hundredths (100 = 1.0x); allow headroom.
+        "DFIntFRMParticleBudgetMaxLerp" | "DFIntFRMParticleBudgetMinLerp"
+        | "DFIntFRMGlobalParticleBudgetMaxLerp"
+        | "DFIntFRMGlobalParticleBudgetMinLerp" => (0..=100).contains(&v),
+        "DFIntParticleScalabilityMinMultNearHundredths"
+        | "DFIntParticleScalabilityMinMultMidHundredths"
+        | "DFIntParticleScalabilityMinMultFarHundredths" => (0..=1000).contains(&v),
+        "DFIntParticlesFramesBetweenNonVisibleUpdates" => (1..=120).contains(&v),
         // FIntFRMMinGrassDistance, FIntFRMMaxGrassDistance and the four
         // DFIntCSGLevelOfDetailSwitchingDistance* keys: 0..=10000.
         _ => (0..=10_000).contains(&v),
@@ -262,6 +304,23 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FIntTerrainArraySliceSize", "4");
             ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
             ins(&mut raw, "FIntDebugTextureManagerSkipMips", "2");
+            // Particle culling/budget: fade by distance, cap emitter
+            // counts, throttle off-screen sim updates (CPU-bound towers).
+            ins(&mut raw, "DFFlagFRMParticleDrawDistanceFade", "True");
+            ins(&mut raw, "DFFlagFRMParticleScalabilityImprovements", "True");
+            ins(&mut raw, "DFFlagFRMUseParticleCountBudget", "True");
+            ins(&mut raw, "DFFlagFRMUseGlobalParticleCountBudget", "True");
+            ins(&mut raw, "FFlagRenderParticlesCapNonVisibleEmission", "True");
+            ins(&mut raw, "DFIntParticlesFramesBetweenNonVisibleUpdates", "2");
+            ins(&mut raw, "DFIntParticleScalabilityDist1", "80");
+            ins(&mut raw, "DFIntParticleScalabilityDist2", "200");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultNearHundredths", "100");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultMidHundredths", "70");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultFarHundredths", "40");
+            ins(&mut raw, "DFIntFRMParticleBudgetMaxLerp", "75");
+            ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "50");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "75");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "50");
             ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
@@ -293,6 +352,22 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "FFlagMovePrerender", "True");
             ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
             ins(&mut raw, "FFlagRenderDebugCheckThreading2", "True");
+            // Particle culling/budget (tighter than Balanced).
+            ins(&mut raw, "DFFlagFRMParticleDrawDistanceFade", "True");
+            ins(&mut raw, "DFFlagFRMParticleScalabilityImprovements", "True");
+            ins(&mut raw, "DFFlagFRMUseParticleCountBudget", "True");
+            ins(&mut raw, "DFFlagFRMUseGlobalParticleCountBudget", "True");
+            ins(&mut raw, "FFlagRenderParticlesCapNonVisibleEmission", "True");
+            ins(&mut raw, "DFIntParticlesFramesBetweenNonVisibleUpdates", "4");
+            ins(&mut raw, "DFIntParticleScalabilityDist1", "50");
+            ins(&mut raw, "DFIntParticleScalabilityDist2", "140");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultNearHundredths", "90");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultMidHundredths", "50");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultFarHundredths", "25");
+            ins(&mut raw, "DFIntFRMParticleBudgetMaxLerp", "50");
+            ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "30");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "50");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "30");
             ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
@@ -330,6 +405,22 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFIntTextureCompositorActiveJobs", "0");
             ins(&mut raw, "DFIntPerformanceControlTextureQualityBestUtility", "-1");
             ins(&mut raw, "FIntDebugTextureManagerSkipMips", "8");
+            // Particle culling/budget (aggressive tier).
+            ins(&mut raw, "DFFlagFRMParticleDrawDistanceFade", "True");
+            ins(&mut raw, "DFFlagFRMParticleScalabilityImprovements", "True");
+            ins(&mut raw, "DFFlagFRMUseParticleCountBudget", "True");
+            ins(&mut raw, "DFFlagFRMUseGlobalParticleCountBudget", "True");
+            ins(&mut raw, "FFlagRenderParticlesCapNonVisibleEmission", "True");
+            ins(&mut raw, "DFIntParticlesFramesBetweenNonVisibleUpdates", "8");
+            ins(&mut raw, "DFIntParticleScalabilityDist1", "30");
+            ins(&mut raw, "DFIntParticleScalabilityDist2", "90");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultNearHundredths", "70");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultMidHundredths", "30");
+            ins(&mut raw, "DFIntParticleScalabilityMinMultFarHundredths", "10");
+            ins(&mut raw, "DFIntFRMParticleBudgetMaxLerp", "25");
+            ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "10");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "25");
+            ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "10");
             ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
             ins(&mut raw, "FFlagMovePrerender", "True");
             ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
@@ -522,5 +613,72 @@ mod tests {
         let result = validate(&preset);
         assert!(result.dropped.is_empty(), "dropped: {:?}", result.dropped);
         assert_eq!(result.flags.len(), preset.len());
+    }
+
+    fn flag_int(flags: &Map<String, Value>, key: &str) -> i64 {
+        flags
+            .get(key)
+            .and_then(|v| v.as_str())
+            .and_then(|s| s.parse::<i64>().ok())
+            .unwrap_or_else(|| panic!("{key} missing or not an int"))
+    }
+
+    #[test]
+    fn all_presets_enable_particle_culling_budgets() {
+        // CPU-bound scenes (towers/JJS: many players, moving parts and
+        // emitters; MicroProfiler CPU 71ms vs GPU 10ms) need the FRM
+        // particle budget + scalability + non-visible-update throttling
+        // in EVERY preset, scaled by tier. Flag names verified against
+        // the current client FVariables dump.
+        const BOOLS: &[&str] = &[
+            "DFFlagFRMParticleDrawDistanceFade",
+            "DFFlagFRMParticleScalabilityImprovements",
+            "DFFlagFRMUseParticleCountBudget",
+            "DFFlagFRMUseGlobalParticleCountBudget",
+            "FFlagRenderParticlesCapNonVisibleEmission",
+        ];
+        const INTS: &[&str] = &[
+            "DFIntParticlesFramesBetweenNonVisibleUpdates",
+            "DFIntParticleScalabilityDist1",
+            "DFIntParticleScalabilityDist2",
+            "DFIntParticleScalabilityMinMultNearHundredths",
+            "DFIntParticleScalabilityMinMultMidHundredths",
+            "DFIntParticleScalabilityMinMultFarHundredths",
+            "DFIntFRMParticleBudgetMaxLerp",
+            "DFIntFRMParticleBudgetMinLerp",
+            "DFIntFRMGlobalParticleBudgetMaxLerp",
+            "DFIntFRMGlobalParticleBudgetMinLerp",
+        ];
+        let tiers = [
+            preset_flags(PerfProfile::Balanced),
+            preset_flags(PerfProfile::Competitive),
+            preset_flags(PerfProfile::UltraLowSpec),
+            preset_flags(PerfProfile::LegacyIgpu),
+        ];
+        for (i, flags) in tiers.iter().enumerate() {
+            for k in BOOLS {
+                assert_eq!(flags.get(*k), Some(&s("True")), "tier {i} flag {k}");
+            }
+            for k in INTS {
+                assert!(flags.contains_key(*k), "tier {i} missing int {k}");
+            }
+        }
+        // Aggressiveness ordering: Balanced < Competitive < UltraLow/Legacy
+        // for update throttling; budgets shrink in the same direction.
+        let frames: Vec<i64> = tiers
+            .iter()
+            .map(|f| flag_int(f, "DFIntParticlesFramesBetweenNonVisibleUpdates"))
+            .collect();
+        assert!(frames[0] < frames[1] && frames[1] < frames[2], "{frames:?}");
+        assert_eq!(frames[3], frames[2], "Legacy tracks UltraLow: {frames:?}");
+        let budget: Vec<i64> = tiers
+            .iter()
+            .map(|f| flag_int(f, "DFIntFRMParticleBudgetMaxLerp"))
+            .collect();
+        assert!(
+            budget[0] > budget[1] && budget[1] > budget[2],
+            "{budget:?}"
+        );
+        assert_eq!(budget[3], budget[2], "Legacy tracks UltraLow: {budget:?}");
     }
 }

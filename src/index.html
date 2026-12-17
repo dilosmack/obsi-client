@@ -45,7 +45,7 @@
   <header class="titlebar" data-tauri-drag-region>
     <div class="tb-left">
       <img class="tb-logo" src="assets/logo.png" alt="" />
-      <span class="tb-version" id="tbVersion">v0.11.6</span>
+      <span class="tb-version" id="tbVersion">v0.11.7</span>
       <span class="tb-tag">Rust engine</span>
     </div>
     <div class="tb-controls">
@@ -81,6 +81,16 @@
     </aside>
 
     <main class="content" id="contentScroll">
+      <div id="updateBanner" class="update-banner hidden" role="status">
+        <div class="update-text">
+          <b id="updateBannerTitle">Update ObsiLite tersedia</b>
+          <span id="updateBannerText"></span>
+        </div>
+        <div class="update-actions">
+          <button class="btn-primary" id="updateDownloadBtn">Download update</button>
+          <button class="btn-ghost" id="updateDismissBtn">Nanti</button>
+        </div>
+      </div>
 
       <!-- ===================== HOME ===================== -->
       <section class="page active" id="page-home" aria-label="Beranda">
@@ -234,11 +244,14 @@
         <div class="glass-panel settings-panel about-panel stagger">
           <img class="about-logo" src="assets/logo.png" alt="ObsiLite">
           <div>
-            <h3>ObsiLite <span class="faint" id="aboutVersion">0.11.6</span></h3>
+            <h3>ObsiLite <span class="faint" id="aboutVersion">0.11.7</span></h3>
             <p class="dim">Launcher Roblox Optimized menggunakan Pemrograman Rust.</p>
             <p class="dim">ObsiLite membantu laptop/PC dengan spesifikasi low-end (kentang), dibuat oleh dil.</p>
             <p class="note">ObsiLite adalah proyek independen dan tidak terafiliasi dengan Roblox Corporation.</p>
-            <button class="btn-danger" id="btnResetAll"><svg><use href="#i-trash"/></svg><span>Reset Semua Pengaturan</span></button>
+            <div class="inline-actions wrap">
+              <button class="btn-ghost" id="checkUpdateBtn"><span>Cek update</span></button>
+              <button class="btn-danger" id="btnResetAll"><svg><use href="#i-trash"/></svg><span>Reset Semua Pengaturan</span></button>
+            </div>
           </div>
         </div>
       </section>

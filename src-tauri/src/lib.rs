@@ -10,6 +10,7 @@ mod power;
 mod render_pipeline;
 mod roblox_api;
 mod session;
+mod update;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -57,6 +58,8 @@ pub fn run() {
             fps_cap::reset_fps_cap,
             power::get_power_status,
             session::clean_prelaunch,
+            update::check_update,
+            update::open_update_download,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ObsiLite");
