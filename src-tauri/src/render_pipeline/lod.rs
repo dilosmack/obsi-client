@@ -39,5 +39,13 @@ pub fn flags() -> Vec<(&'static str, &'static str)> {
         ("FIntFRMMaxGrassDistance", "0"),
         ("FIntGrassMovementReducedMotionFactor", "0"),
         ("FIntRenderGrassDetailStrands", "0"),
+        // Animation LOD (Ultra-Low tier): stock distances are effectively
+        // infinite (2^31-1), so every visible avatar animates at full
+        // rate. Pull LOD0/LOD1 in so crowds cost less main-thread time.
+        ("DFFlagDebugAnimationLodEvaluationAndUpdateThrottling", "True"),
+        ("DFIntAnimationLodDistanceMaxLod0", "25"),
+        ("DFIntAnimationLodDistanceMaxLod1", "50"),
+        ("DFIntAnimationLodOutsideFrustumDistanceMaxLod0", "15"),
+        ("DFIntAnimationLodThrottleMaxFramesToSkip", "4"),
     ]
 }

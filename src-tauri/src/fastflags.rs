@@ -36,6 +36,8 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "DFFlagFRMUseParticleCountBudget",
     "DFFlagFRMUseGlobalParticleCountBudget",
     "FFlagRenderParticlesCapNonVisibleEmission",
+    // Animation LOD throttling (distant/off-screen avatars animate cheaper)
+    "DFFlagDebugAnimationLodEvaluationAndUpdateThrottling",
     // Int
     "DFIntDebugFRMQualityLevelOverride",
     "DFIntTextureQualityOverride",
@@ -70,6 +72,15 @@ pub const ALLOWLIST_KEYS: &[&str] = &[
     "DFIntFRMParticleBudgetMinLerp",
     "DFIntFRMGlobalParticleBudgetMaxLerp",
     "DFIntFRMGlobalParticleBudgetMinLerp",
+    "DFIntAnimationLodDistanceMaxLod0",
+    "DFIntAnimationLodDistanceMaxLod1",
+    "DFIntAnimationLodOutsideFrustumDistanceMaxLod0",
+    "DFIntAnimationLodThrottleMaxFramesToSkip",
+    "DFIntBudgetForStreamingOctreeMaintenanceMicroSeconds",
+    "DFIntDynamicTextureManagerPrepareBudgetMicroSeconds",
+    "DFIntGCJobPartRemovalBudgetFramePercentHP",
+    "DFIntGCJobPerformGCBudgetFramePercentHP",
+    "DFIntVisibilityCheckRayCastLimitPerFrame",
 ];
 
 const BOOL_KEYS: &[&str] = &[
@@ -94,6 +105,7 @@ const BOOL_KEYS: &[&str] = &[
     "DFFlagFRMUseParticleCountBudget",
     "DFFlagFRMUseGlobalParticleCountBudget",
     "FFlagRenderParticlesCapNonVisibleEmission",
+    "DFFlagDebugAnimationLodEvaluationAndUpdateThrottling",
 ];
 
 const INT_KEYS: &[&str] = &[
@@ -130,6 +142,15 @@ const INT_KEYS: &[&str] = &[
     "DFIntFRMParticleBudgetMinLerp",
     "DFIntFRMGlobalParticleBudgetMaxLerp",
     "DFIntFRMGlobalParticleBudgetMinLerp",
+    "DFIntAnimationLodDistanceMaxLod0",
+    "DFIntAnimationLodDistanceMaxLod1",
+    "DFIntAnimationLodOutsideFrustumDistanceMaxLod0",
+    "DFIntAnimationLodThrottleMaxFramesToSkip",
+    "DFIntBudgetForStreamingOctreeMaintenanceMicroSeconds",
+    "DFIntDynamicTextureManagerPrepareBudgetMicroSeconds",
+    "DFIntGCJobPartRemovalBudgetFramePercentHP",
+    "DFIntGCJobPerformGCBudgetFramePercentHP",
+    "DFIntVisibilityCheckRayCastLimitPerFrame",
 ];
 
 /// Graphics API keys in priority order: D3D11 > Vulkan > OpenGL.
@@ -197,6 +218,12 @@ fn int_in_range(key: &str, v: i64) -> bool {
         | "DFIntParticleScalabilityMinMultMidHundredths"
         | "DFIntParticleScalabilityMinMultFarHundredths" => (0..=1000).contains(&v),
         "DFIntParticlesFramesBetweenNonVisibleUpdates" => (1..=120).contains(&v),
+        "DFIntAnimationLodThrottleMaxFramesToSkip" => (0..=30).contains(&v),
+        "DFIntGCJobPartRemovalBudgetFramePercentHP"
+        | "DFIntGCJobPerformGCBudgetFramePercentHP" => (0..=100).contains(&v),
+        "DFIntVisibilityCheckRayCastLimitPerFrame" => (1..=1000).contains(&v),
+        "DFIntBudgetForStreamingOctreeMaintenanceMicroSeconds"
+        | "DFIntDynamicTextureManagerPrepareBudgetMicroSeconds" => (0..=60_000).contains(&v),
         // FIntFRMMinGrassDistance, FIntFRMMaxGrassDistance and the four
         // DFIntCSGLevelOfDetailSwitchingDistance* keys: 0..=10000.
         _ => (0..=10_000).contains(&v),
@@ -321,6 +348,14 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "50");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "75");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "50");
+            // Animation LOD: defaults are effectively infinite distance
+            // (2^31-1), so distant avatars animate at full rate; pull the
+            // LOD0/LOD1 thresholds in for crowded scenes.
+            ins(&mut raw, "DFFlagDebugAnimationLodEvaluationAndUpdateThrottling", "True");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod0", "60");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod1", "120");
+            ins(&mut raw, "DFIntAnimationLodOutsideFrustumDistanceMaxLod0", "40");
+            ins(&mut raw, "DFIntAnimationLodThrottleMaxFramesToSkip", "1");
             ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
@@ -368,6 +403,12 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "30");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "50");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "30");
+            // Animation LOD thresholds (tighter than Balanced).
+            ins(&mut raw, "DFFlagDebugAnimationLodEvaluationAndUpdateThrottling", "True");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod0", "40");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod1", "80");
+            ins(&mut raw, "DFIntAnimationLodOutsideFrustumDistanceMaxLod0", "25");
+            ins(&mut raw, "DFIntAnimationLodThrottleMaxFramesToSkip", "2");
             ins(&mut raw, "FIntRobloxGuiBlurIntensity", "0");
             ins(&mut raw, "DFFlagDisableDPIScale", "True");
         }
@@ -421,6 +462,12 @@ pub fn preset_flags(p: PerfProfile) -> Map<String, Value> {
             ins(&mut raw, "DFIntFRMParticleBudgetMinLerp", "10");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMaxLerp", "25");
             ins(&mut raw, "DFIntFRMGlobalParticleBudgetMinLerp", "10");
+            // Animation LOD thresholds (aggressive tier).
+            ins(&mut raw, "DFFlagDebugAnimationLodEvaluationAndUpdateThrottling", "True");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod0", "25");
+            ins(&mut raw, "DFIntAnimationLodDistanceMaxLod1", "50");
+            ins(&mut raw, "DFIntAnimationLodOutsideFrustumDistanceMaxLod0", "15");
+            ins(&mut raw, "DFIntAnimationLodThrottleMaxFramesToSkip", "4");
             ins(&mut raw, "DFIntMaxFrameBufferSize", "4");
             ins(&mut raw, "FFlagMovePrerender", "True");
             ins(&mut raw, "FFlagDebugCheckRenderThreading", "True");
@@ -680,5 +727,38 @@ mod tests {
             "{budget:?}"
         );
         assert_eq!(budget[3], budget[2], "Legacy tracks UltraLow: {budget:?}");
+    }
+
+    #[test]
+    fn all_presets_throttle_animation_lod() {
+        // Crowded scenes are animation-CPU-bound: stock LOD distances are
+        // effectively infinite (2^31-1), so every avatar animates fully.
+        // Every preset must pull the thresholds in, tightest on the
+        // weakest tiers.
+        let tiers = [
+            preset_flags(PerfProfile::Balanced),
+            preset_flags(PerfProfile::Competitive),
+            preset_flags(PerfProfile::UltraLowSpec),
+            preset_flags(PerfProfile::LegacyIgpu),
+        ];
+        for (i, flags) in tiers.iter().enumerate() {
+            assert_eq!(
+                flags.get("DFFlagDebugAnimationLodEvaluationAndUpdateThrottling"),
+                Some(&s("True")),
+                "tier {i} animation lod throttling"
+            );
+        }
+        let lod0: Vec<i64> = tiers
+            .iter()
+            .map(|f| flag_int(f, "DFIntAnimationLodDistanceMaxLod0"))
+            .collect();
+        assert!(lod0[0] > lod0[1] && lod0[1] > lod0[2], "{lod0:?}");
+        assert_eq!(lod0[3], lod0[2], "Legacy tracks UltraLow: {lod0:?}");
+        let skip: Vec<i64> = tiers
+            .iter()
+            .map(|f| flag_int(f, "DFIntAnimationLodThrottleMaxFramesToSkip"))
+            .collect();
+        assert!(skip[0] < skip[1] && skip[1] < skip[2], "{skip:?}");
+        assert_eq!(skip[3], skip[2], "Legacy tracks UltraLow: {skip:?}");
     }
 }
